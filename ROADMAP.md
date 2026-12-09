@@ -13,19 +13,14 @@ what's below keeps to it, as nREPL and Clojure itself (`clojure.repl`,
 
 What's there, made solid.
 
-- A busy indicator in the REPL. The next prompt shows up before the
-  evaluation is done, so nothing says that something is still running.
 - Results that don't fit next to the code: pretty-printed with nREPL's own
   print middleware, cut off at a size limit, and shown in a window of
   their own on demand.
-- Output in batches. Every message from the server is a separate change to
-  the REPL's buffer today, which gets slow with tens of thousands of
-  printed lines. Decoding a single huge response is slow for the same kind
-  of reason.
+- Decoding a single huge response is slow, as it's decoded again with
+  every piece of it that arrives.
 - The stack trace of the last error on demand (`*e` and `clojure.repl/pst`).
 - An operator for evaluating a motion or a text object.
-- Clearing the REPL, and bringing an earlier input back to the prompt.
-- Better indentation for the lines of a form typed at the prompt.
+- Bringing an earlier input in the REPL back to the prompt.
 - `:checkhealth cider`.
 - Trying it for real with clojure-lsp, tree-sitter highlighting in the
   REPL, and the popular completion plugins.

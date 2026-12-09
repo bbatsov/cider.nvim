@@ -125,6 +125,13 @@ function M.interrupt()
   end
 end
 
+function M.clear_repl()
+  local connected = M.connected_repl()
+  if connected then
+    connected:clear()
+  end
+end
+
 function M.quit()
   generation = generation + 1
   require("cider.lsp").stop()

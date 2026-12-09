@@ -126,6 +126,56 @@ test("repl: the prompt's highlight follows the prompt", function()
   eq({ { 0, 7 } }, last)
 end)
 
+test("repl: keeps up with a program that prints a lot", function()
+  local child = helper.nvim()
+  child.keys("(dotimes [i 5000] (println i))<CR>")
+  child.wait_for("\n4999\nnil\nuser=> ")
+  local lines = child.lines()
+  -- The banner, the input, the numbers, nil and the prompt.
+  eq(5000 + 5, #lines)
+  eq("2500", lines[2503 + 1])
+end)
+
+-- The line above the prompt that says something is running.
+local function busy(child)
+  return child.lua([[
+    local ns = vim.api.nvim_get_namespaces()["cider.repl"]
+    for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, { details = true })) do
+      if mark[4].virt_lines then
+        return { mark[2] + 1, mark[4].virt_lines[1][1][1] }
+      end
+    end
+  ]])
+end
+
+test("repl: says that an evaluation is still running", function()
+  local child = helper.nvim()
+  child.lua("require('cider.repl').busy_after = 50")
+  child.keys("(+ 1 2)<CR>")
+  child.wait_for("\n3\n")
+  vim.wait(150)
+  eq(vim.NIL, busy(child))
+  child.keys('(do (Thread/sleep 600) (println "done"))<CR>')
+  assert(vim.wait(500, function()
+    return busy(child) ~= vim.NIL
+  end, 20), "nothing says it's running")
+  -- It's above the prompt, wherever that is.
+  eq({ #child.lines(), ";; Evaluating, <C-c> interrupts it" }, busy(child))
+  child.wait_for("done\nnil\n")
+  eq(vim.NIL, busy(child))
+end)
+
+test("repl: C-l clears it", function()
+  local child = helper.nvim()
+  child.keys("(+ 1 2)<CR>")
+  child.wait_for("\n3\n")
+  child.keys("(+ 3<C-l>")
+  vim.wait(100)
+  eq({ "user=> (+ 3" }, child.lines())
+  child.keys(" 4)<CR>")
+  child.wait_for("user=> (+ 3 4)\n7\nuser=> ")
+end)
+
 -- babashka's server never asks for input.
 if helper.jvm then
   test("repl: code that reads from stdin gets what's typed", function()
