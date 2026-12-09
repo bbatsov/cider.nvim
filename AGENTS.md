@@ -38,6 +38,31 @@ Insert mode.
 The tests share one server, so namespaces outlive a test.
 `helper.source_buffer()` gives each test a namespace of its own.
 
+## Looking at it
+
+The tests can't see colors, windows or menus. `dev/look.sh` can: it runs a
+tape (keys to type, see the docstring of `site/casts/record.py`) in a real
+terminal, with Neovim, this checkout of the plugin and a babashka nREPL
+server in a copy of `site/casts/demo`, and writes what was on the screen as
+PNGs to read:
+
+    dev/look.sh my.tape /tmp/look 4.5 12
+
+That gives `/tmp/look/last.png` and a frame for each second asked for. A
+tape that waits for something that never shows up leaves a
+`look.cast.failed`, which `site/casts/frame-at.sh` renders too. The Neovim
+in there has the config in `site/casts/init.lua` and `,` as the local
+leader.
+
+Do this after changing anything visible, and before saying that it works.
+
+## Recordings
+
+`site/casts` has a tape for each recording on the site, and
+`site/casts/record-all.sh` records them into `site/static/casts` and makes
+the README's GIF in `doc/images`. Record again after changing what a tape
+shows, and look at a few frames of the result.
+
 ## Things that bit us
 
 - `prompt_appendbuf()` is documented to append whole lines, but in 0.12 it
@@ -51,5 +76,8 @@ The tests share one server, so namespaces outlive a test.
 - babashka doesn't ask for stdin (`need-input`), and reports the files of
   built-in vars as relative paths. Check stdin and jumping into jars on a
   JVM server.
+- Neovim keeps the cursor's column when it jumps to a line, so the cursor
+  is often in the indentation of a form and not on it. Evaluation treats
+  that as being on the line's first character.
 - An in-process LSP server has to call `dispatchers.on_exit` when it gets
   the `exit` notification, or the client never goes away.

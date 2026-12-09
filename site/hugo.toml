@@ -22,6 +22,9 @@ ignoreLogs = ["github-fetch", "news-feed"]
   newsFeed = "https://batsov.com/feed.xml"
   newsTag = "cider.nvim"
   newsCount = 8
+  # The asciinema-player release the recordings play in (see
+  # layouts/_partials/player.html).
+  playerVersion = "3.17.0"
 
 [caches.getresource]
   # the release and star count are fetched from GitHub; don't keep them forever

@@ -29,12 +29,14 @@
   <meta property="og:image" content="{{ . | absURL }}">
   <meta name="twitter:card" content="summary_large_image">
   {{- end }}
-  {{- $css := resources.Get "css/main.css" | minify | fingerprint }}
+  {{- /* The player's stylesheet first, so the site's can restyle it. */}}
+  {{- $css := slice (partialCached "player.html" "css" "css") (resources.Get "css/main.css") | resources.Concat "css/site.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
 </head>
 <body>
   {{ block "main" . }}{{ end }}
   {{- $js := resources.Get "js/site.js" | minify | fingerprint }}
   <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+  {{- block "scripts" . }}{{ end }}
 </body>
 </html>

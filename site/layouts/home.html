@@ -18,15 +18,7 @@
       <p class="version">{{ with $gh.version }}Latest release: <a href="{{ $gh.releaseURL }}">{{ . }}</a>,
         and <a href="{{ $p.changelog }}">what's changed</a>.{{ else }}There's no release yet:
         <a href="{{ $p.changelog }}">the changelog</a> has what's on main.{{ end }}</p>
-      {{- with .Params.hero }}
-      <figure class="wire-figure">
-        <div class="wire-bar"><span class="wire-title">{{ .title }}</span></div>
-        <pre class="term-body"><code>{{ .screen | safeHTML }}</code></pre>
-        {{- with .caption }}
-        <figcaption>{{ . | markdownify }}</figcaption>
-        {{- end }}
-      </figure>
-      {{- end }}
+      {{ partial "cast.html" .Params.hero }}
     </section>
 
     <section class="block" id="features">
@@ -88,3 +80,8 @@
   </main>
 </div>
 {{ end }}
+
+{{ define "scripts" }}
+{{- $player := partialCached "player.html" "js" "js" | fingerprint }}
+<script src="{{ $player.RelPermalink }}" integrity="{{ $player.Data.Integrity }}" defer></script>
+{{- end }}

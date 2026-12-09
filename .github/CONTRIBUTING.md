@@ -20,6 +20,8 @@ nvim --clean --cmd "set rtp^=/path/to/cider.nvim"
 - A change in behavior comes with a test. Most tests drive a real Neovim
   connected to a real server, so they're easy to write for anything a user
   can do.
+- The tests can't see what the screen looks like. `dev/look.sh` runs a
+  script of keys in a real terminal and gives you screenshots of it.
 - cider.nvim uses only the ops that come with nREPL. A feature that needs
   middleware is out of scope for now.
 - Add a line to the [changelog](../CHANGELOG.md) for anything users will
