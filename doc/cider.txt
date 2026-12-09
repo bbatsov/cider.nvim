@@ -110,6 +110,21 @@ in the jars of your dependencies are opened with the |zip| plugin.
 A namespace that isn't loaded yet doesn't exist in the REPL. Until it is,
 symbols are looked up in the `user` namespace.
 
+With another language server attached to the buffer (clojure-lsp, most
+likely) the REPL goes first for as long as you're connected:
+
+- Docs, definitions and signature help come from the REPL, and from the
+  other server only when the REPL doesn't know the symbol.
+- Completion comes from both, and a candidate that both have shows up once.
+  Only the other server knows the locals and the code that isn't loaded.
+- Everything else (references, rename, diagnostics) is the other server's.
+
+Neovim shows the answers of every server that says it has docs, definitions
+or signatures. To get you a single answer, cider.nvim makes the other
+servers stop saying so while you're connected, and asks them itself when
+it has to. They get a second to answer. |:CiderQuit| puts things back. A
+server that's also attached to buffers cider.nvim isn't in is left alone.
+
 ==============================================================================
 COMMANDS                                                      *cider-commands*
 

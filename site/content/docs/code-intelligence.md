@@ -55,6 +55,32 @@ buffer](../evaluation/#namespaces) to get the rest.
 
 ## With clojure-lsp
 
-If clojure-lsp is attached to the buffer as well, both servers answer. You
-get candidates from both, and `K` shows what each of them has to say. This
-combination hasn't been tested much yet.
+With another language server attached to the buffer there are two places
+an answer can come from. clojure-lsp knows your code from reading it, and
+the REPL knows the program that's running. When you're connected, the REPL
+goes first:
+
+| | Comes from |
+|---|---|
+| Docs (`K`) | The REPL. The other server, when the REPL doesn't know the symbol. |
+| Definitions | The REPL. The other server, when the REPL doesn't know the symbol. |
+| Signature help | The REPL. The other server, when the REPL doesn't know the function. |
+| Completion | Both. A candidate that both have shows up once. |
+| Everything else (references, rename, diagnostics, formatting) | The other server, as always. |
+
+Completion is the exception, because each side knows things the other
+doesn't. Only clojure-lsp knows the locals and the code you haven't loaded
+yet, and only the REPL knows what you've defined at the prompt.
+
+The REPL doesn't know a symbol when its namespace isn't loaded, so load the
+file (`<LocalLeader>eb`) to get the REPL's answers for it.
+
+Here's how it works. Neovim asks every server that says it has docs,
+definitions or signatures, and shows all the answers it gets. To get you a
+single answer, cider.nvim makes the other servers stop saying so for as
+long as you're connected, and asks them itself when it has to. They get a
+second to answer. After `:CiderQuit` everything is back the way it was.
+
+That's done only to servers that have no buffers but Clojure ones.
+Something that's attached to all kinds of buffers, like a spell checker,
+is left alone and keeps answering next to the REPL.

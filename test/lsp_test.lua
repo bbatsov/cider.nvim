@@ -95,3 +95,144 @@ test("lsp: survives reconnecting", function()
   local result = child.request("textDocument/hover")
   assert(result.contents.value:find("defn"), vim.inspect(result))
 end)
+
+-- Attaches a second language server to the buffer. It answers with what's
+-- in the global `other`, by the last part of the method's name, and not at
+-- all when other.silent is set. What it's notified of goes to
+-- other.notified.
+local function attach_other(child)
+  child.lua([[
+    other = {}
+    vim.lsp.start({
+      name = "other",
+      cmd = function()
+        return {
+          request = function(method, _, cb)
+            if method == "initialize" then
+              cb(nil, { capabilities = { hoverProvider = true, definitionProvider = true, completionProvider = {} } })
+            elseif not other.silent then
+              cb(nil, other[method:match("[^/]+$")])
+            end
+            return true, 1
+          end,
+          notify = function(method)
+            other.notified = method
+            return true
+          end,
+          is_closing = function() return false end,
+          terminate = function() end,
+        }
+      end,
+    }, { bufnr = 0 })
+  ]])
+  assert(vim.wait(2000, function()
+    return child.lua("local c = vim.lsp.get_clients({ bufnr = 0, name = 'other' })[1] return c ~= nil and c.initialized")
+  end, 20), "the other server didn't start")
+  -- Who answers what is settled a moment after it attaches.
+  child.lua("vim.wait(50)")
+end
+
+local other_supports = "return vim.lsp.get_clients({ name = 'other' })[1]:supports_method('textDocument/hover', 0)"
+
+test("lsp: the REPL's docs win over another server's", function()
+  local child, request = setup("(gr|eet 1)")
+  attach_other(child)
+  child.lua("other.hover = { contents = { kind = 'markdown', value = 'from the other server' } }")
+  -- Neovim doesn't ask the other server anymore, so nothing shows twice.
+  eq(false, child.lua(other_supports))
+  assert(request("textDocument/hover").contents.value:find("Greets NAME.", 1, true))
+end)
+
+test("lsp: another server's docs show when the REPL has none", function()
+  local child, request = setup("(no-such-|thing 1)")
+  attach_other(child)
+  child.lua("other.hover = { contents = { kind = 'markdown', value = 'from the other server' } }")
+  eq("from the other server", request("textDocument/hover").contents.value)
+  -- Docs with nothing in them are no answer.
+  child.lua("other.hover = { contents = { kind = 'markdown', value = ' ' } }")
+  eq(vim.NIL, request("textDocument/hover"))
+end)
+
+test("lsp: another server's definition is used when the REPL has none", function()
+  local child, request = setup("(no-such-|thing 1)")
+  attach_other(child)
+  -- The other server counts in UTF-16 code units, and we count in bytes.
+  child.lua([[
+    vim.api.nvim_buf_set_lines(0, -1, -1, false, { ";; λ é here" })
+    local last = vim.api.nvim_buf_line_count(0) - 1
+    local pos = { line = last, character = 7 }
+    other.definition = { uri = vim.uri_from_bufnr(0), range = { start = pos, ["end"] = pos } }
+  ]])
+  local location = request("textDocument/definition")[1]
+  eq(9, location.range.start.character)
+end)
+
+test("lsp: completes with what another server doesn't have", function()
+  local child, request = setup("(gre| )")
+  attach_other(child)
+  local function labels()
+    return vim.tbl_map(function(item)
+      return item.label
+    end, request("textDocument/completion").items)
+  end
+  child.lua("other.completion = { isIncomplete = false, items = { { label = 'greet' } } }")
+  assert(not vim.tbl_contains(labels(), "greet"))
+  child.lua("other.completion = { isIncomplete = false, items = { { label = 'local-thing' } } }")
+  assert(vim.tbl_contains(labels(), "greet"))
+end)
+
+test("lsp: doesn't wait forever for another server", function()
+  local child, request = setup("(gre| )")
+  attach_other(child)
+  child.lua("other.silent = true require('cider.lsp').patience = 50")
+  assert(#request("textDocument/completion").items > 0)
+  eq("", child.lua("return vim.v.errmsg"))
+end)
+
+test("lsp: a cancelled request cancels what it asked of another server", function()
+  local child = setup("(gre| )")
+  attach_other(child)
+  child.lua([[
+    other.silent = true
+    local client = vim.lsp.get_clients({ bufnr = 0, name = "cider" })[1]
+    local _, id = client:request("textDocument/completion", vim.lsp.util.make_position_params(0, "utf-8"), function() end, 0)
+    client:cancel_request(id)
+  ]])
+  assert(vim.wait(1000, function()
+    return child.lua("return other.notified") == "$/cancelRequest"
+  end, 20), "the other server never heard of it")
+end)
+
+test("lsp: a server with other buffers keeps answering for itself", function()
+  local child = setup("(gr|eet 1)")
+  attach_other(child)
+  eq(false, child.lua(other_supports))
+  -- What it says it provides goes for all of its buffers.
+  child.lua([[
+    local scratch = vim.api.nvim_create_buf(true, false)
+    vim.lsp.buf_attach_client(scratch, vim.lsp.get_clients({ name = "other" })[1].id)
+  ]])
+  assert(vim.wait(1000, function()
+    return child.lua(other_supports) == true
+  end, 20), "it's still taken over")
+end)
+
+test("lsp: hover with nothing to show from anyone doesn't fail", function()
+  local child = setup("(no-such-|thing 1)")
+  attach_other(child)
+  child.lua("vim.v.errmsg = '' vim.lsp.buf.hover() vim.lsp.buf.definition() vim.lsp.buf.signature_help()")
+  vim.wait(300)
+  eq("", child.lua("return vim.v.errmsg"))
+  local messages = child.messages()
+  assert(not messages:find("attempt to index", 1, true), messages)
+  -- Nothing is left waiting for an answer.
+  eq(0, child.lua("return vim.tbl_count(vim.lsp.get_clients({ name = 'cider' })[1].requests)"))
+end)
+
+test("lsp: other servers get their say back after disconnecting", function()
+  local child = setup("(gr|eet 1)")
+  attach_other(child)
+  eq(false, child.lua(other_supports))
+  child.lua("require('cider').quit()")
+  eq(true, child.lua(other_supports))
+end)

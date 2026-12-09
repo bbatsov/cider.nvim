@@ -36,9 +36,11 @@
 
 - q: Does it work together with clojure-lsp?
   a: >-
-    It should, but that hasn't been tested much. Both will answer when you
-    ask for completion, docs or a definition, so you'll get some things
-    twice.
+    Yes. While you're connected the docs, definitions and signatures come
+    from the REPL, and from clojure-lsp when the REPL doesn't know the
+    symbol. Completion comes from both. Everything else is still
+    clojure-lsp's job. So far that's been tested only with a stand-in for
+    clojure-lsp, though.
 
 - q: Does it work with ClojureScript?
   a: >-
