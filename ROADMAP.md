@@ -27,7 +27,6 @@ What's there, made solid.
 - Clearing the REPL, and bringing an earlier input back to the prompt.
 - Better indentation for the lines of a form typed at the prompt.
 - `:checkhealth cider`.
-- Tests on a JVM nREPL server in CI, next to babashka, and on macOS.
 - Trying it for real with clojure-lsp, tree-sitter highlighting in the
   REPL, and the popular completion plugins.
 
