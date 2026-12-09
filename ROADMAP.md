@@ -16,8 +16,6 @@ What's there, made solid.
 - Results that don't fit next to the code: pretty-printed with nREPL's own
   print middleware, cut off at a size limit, and shown in a window of
   their own on demand.
-- Decoding a single huge response is slow, as it's decoded again with
-  every piece of it that arrives.
 - The stack trace of the last error on demand (`*e` and `clojure.repl/pst`).
 - An operator for evaluating a motion or a text object.
 - Bringing an earlier input in the REPL back to the prompt.

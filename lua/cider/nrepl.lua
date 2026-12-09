@@ -71,8 +71,16 @@ function Conn:_on_read(err, chunk)
     end)
     return
   end
-  local msgs
-  msgs, self.unread = bencode.decode_all(self.unread .. chunk)
+  -- A big value comes in many chunks. Decoding what's there after each of
+  -- them would read the same text over and over, so that waits until
+  -- there's as much as the message needs.
+  self.unread[#self.unread + 1] = chunk
+  self.unread_size = self.unread_size + #chunk
+  if self.unread_size < self.unread_need then
+    return
+  end
+  local msgs, rest, need = bencode.decode_all(table.concat(self.unread))
+  self.unread, self.unread_size, self.unread_need = { rest }, #rest, need or 0
   if #msgs > 0 then
     vim.schedule(function()
       for _, msg in ipairs(msgs) do
@@ -125,7 +133,9 @@ function M.connect(opts)
         tcp = tcp,
         handlers = {},
         next_id = 0,
-        unread = "",
+        unread = {},
+        unread_size = 0,
+        unread_need = 0,
       }, Conn)
       -- Whatever listens on the port may not be an nREPL server: it can
       -- hang up on us, or never answer.

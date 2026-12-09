@@ -38,9 +38,9 @@ local function decode(s, i)
   elseif c == "l" or c == "d" then
     local items, j = {}, i + 1
     while s:sub(j, j) ~= "e" do
-      local v, next_j = decode(s, j)
+      local v, next_j, need = decode(s, j)
       if next_j == nil then
-        return nil
+        return nil, nil, need
       end
       items[#items + 1] = v
       j = next_j
@@ -60,24 +60,28 @@ local function decode(s, i)
   end
   local len = tonumber(s:sub(i, colon - 1))
   if #s < colon + len then
-    return nil
+    -- How long S has to get before it's worth another try.
+    return nil, nil, colon + len
   end
   return s:sub(colon + 1, colon + len), colon + len + 1
 end
 
 -- Decodes every complete message in S. Returns the messages and whatever
 -- is left over, to be prepended to the next chunk read from the socket.
+-- When what's left over is cut off inside a string, the third value is how
+-- long the leftover has to get, at least, to be complete.
 function M.decode_all(s)
-  local msgs, i = {}, 1
+  local msgs, i, need = {}, 1, nil
   while i <= #s do
-    local v, next_i = decode(s, i)
+    local v, next_i
+    v, next_i, need = decode(s, i)
     if next_i == nil then
       break
     end
     msgs[#msgs + 1] = v
     i = next_i
   end
-  return msgs, s:sub(i)
+  return msgs, s:sub(i), need and need - i + 1 or nil
 end
 
 return M
