@@ -1,0 +1,27 @@
+# Contributing
+
+Bug reports and pull requests are welcome on
+[GitHub](https://github.com/bbatsov/cider.nvim).
+
+## Reporting a bug
+
+Say which Neovim (`nvim --version`) and which nREPL server you're using
+(the first lines of the REPL have its versions), and what you did. Check
+that the problem is still there with a minimal config:
+
+```shell
+nvim --clean --cmd "set rtp^=/path/to/cider.nvim"
+```
+
+## Changing the code
+
+- `make test` runs the tests. They need [babashka](https://babashka.org),
+  as they talk to its nREPL server.
+- A change in behavior comes with a test. Most tests drive a real Neovim
+  connected to a real server, so they're easy to write for anything a user
+  can do.
+- cider.nvim uses only the ops that come with nREPL. A feature that needs
+  middleware is out of scope for now.
+- Add a line to the [changelog](../CHANGELOG.md) for anything users will
+  notice, and update the docs: the help file in `doc/cider.txt` and the
+  site in `site/content/docs`.

@@ -1,0 +1,205 @@
+*cider.txt*    A Clojure development environment for Neovim
+
+Author:  Bozhidar Batsov
+License: MIT
+Needs:   Neovim 0.12 or newer
+
+==============================================================================
+CONTENTS                                                      *cider-contents*
+
+    Introduction ............................ |cider-introduction|
+    Connecting .............................. |cider-connecting|
+    The REPL ................................ |cider-repl|
+    Evaluating code ......................... |cider-eval|
+    Completion, docs and definitions ........ |cider-lsp|
+    Commands ................................ |cider-commands|
+    Mappings ................................ |cider-mappings|
+    Options ................................. |cider-options|
+    Highlights .............................. |cider-highlights|
+    Lua API ................................. |cider-api|
+
+==============================================================================
+INTRODUCTION                                              *cider-introduction*
+
+cider.nvim is a Clojure development environment in the spirit of CIDER
+(https://cider.mx). It talks to an nREPL server (https://nrepl.org) and uses
+only the ops built into nREPL, so there's no middleware to install: any
+recent nREPL server will do, babashka's included.
+
+There's nothing to set up. Connect to a server with |:CiderConnect| and you
+get a REPL, evaluation from your source buffers, completion, documentation
+and jumping to definitions.
+
+==============================================================================
+CONNECTING                                                  *cider-connecting*
+
+Start an nREPL server in your project first, for instance with one of: >sh
+
+    lein repl
+    clj -M:nrepl
+    bb nrepl-server
+<
+Then connect to it with |:CiderConnect|. Without an argument it reads the
+port from the .nrepl-port file the server leaves in the project, looking in
+the current directory and the ones above it.
+
+There's one connection at a time, with a single nREPL session. Connecting
+again closes the connection you had.
+
+==============================================================================
+THE REPL                                                          *cider-repl*
+
+The REPL is a |prompt-buffer| that opens in a split at the bottom. You type
+at the prompt, which shows the current namespace, and everything above it is
+the read-only history of the session.
+
+<CR>            Evaluate the input if it's a complete form. If a delimiter
+                or a string is still open, start a new line instead.
+                Works in Insert and Normal mode.
+<C-c>           Interrupt the running evaluation.
+<M-p> <C-Up>    Replace the input with the previous one from the history.
+<M-n> <C-Down>  Replace the input with the next one from the history.
+
+Output is a stream: it shows up above the prompt as it arrives, also while
+you're typing the next form. Code that reads from standard input, e.g.
+`(read-line)`, gets the next line you submit, and the prompt is empty while
+it waits.
+
+The input history is kept between sessions, in the file
+`stdpath("state")/cider/repl-history`.
+
+==============================================================================
+EVALUATING CODE                                                   *cider-eval*
+
+In Clojure buffers you can evaluate the form at the cursor, the top-level
+form around it, the visual selection, or the whole buffer. See
+|cider-mappings| for the keys.
+
+The result is shown after the code, until the buffer changes or you evaluate
+something else. The REPL gets the result too, along with whatever the code
+printed.
+
+Code is evaluated in the namespace its file declares, so that namespace has
+to exist. Load the buffer once (|:CiderEvalBuffer|) and you're set. The `ns`
+form itself can always be evaluated.
+
+Forms right inside a top-level `(comment ...)` count as top-level: >clojure
+
+    (comment
+      (greet "nvim")   ; evaluating the top-level form here evaluates
+      (/ 1 0))         ; just the form the cursor is in
+<
+==============================================================================
+COMPLETION, DOCS AND DEFINITIONS                                   *cider-lsp*
+
+While connected, cider.nvim runs a small language server inside Neovim. It
+answers from the REPL, so it knows about everything that's loaded there,
+including what you've just evaluated. It's attached to Clojure buffers and
+to the REPL, under the name "cider".
+
+This means the usual LSP keys and commands work (see |lsp-defaults|):
+
+    |i_CTRL-X_CTRL-O|   complete the symbol before the cursor
+    |K|                 show the arglists and the docstring of a symbol
+    |CTRL-]|            jump to the definition of a symbol
+    |i_CTRL-S|          show the arglists of the function being called
+
+Completion plugins that use LSP pick it up as one more source. Definitions
+in the jars of your dependencies are opened with the |zip| plugin.
+
+A namespace that isn't loaded yet doesn't exist in the REPL. Until it is,
+symbols are looked up in the `user` namespace.
+
+==============================================================================
+COMMANDS                                                      *cider-commands*
+
+:CiderConnect [[host:]port]                                    *:CiderConnect*
+    Connect to an nREPL server and open its REPL. The host is localhost
+    unless given. Without an argument the port comes from .nrepl-port.
+
+:CiderRepl                                                        *:CiderRepl*
+    Switch to the REPL, opening its window if needed.
+
+:CiderEvalBuffer                                            *:CiderEvalBuffer*
+    Load the current buffer with the `load-file` op.
+
+:CiderReplSetNs                                              *:CiderReplSetNs*
+    Switch the REPL to the namespace of the current buffer.
+
+:CiderInterrupt                                              *:CiderInterrupt*
+    Interrupt the running evaluation.
+
+:CiderQuit                                                        *:CiderQuit*
+    Close the connection and delete its REPL.
+
+==============================================================================
+MAPPINGS                                                      *cider-mappings*
+
+Clojure buffers get these buffer-local mappings:
+
+<LocalLeader>ee     Evaluate the form at the cursor.
+<LocalLeader>er     Evaluate the top-level form at the cursor.
+<LocalLeader>e      Evaluate the selection (Visual mode).
+<LocalLeader>eb     Load the buffer.
+<LocalLeader>ei     Interrupt the running evaluation.
+<LocalLeader>sn     Switch the REPL to the namespace of the buffer.
+<LocalLeader>z      Switch to the REPL.
+
+To define your own instead, turn them off (see |g:cider_no_mappings|) and
+map the functions in |cider-api|, e.g. in after/ftplugin/clojure.lua: >lua
+
+    vim.keymap.set("n", "<C-c><C-c>", function()
+      require("cider.eval").form(true)
+    end, { buffer = true })
+<
+==============================================================================
+OPTIONS                                                        *cider-options*
+
+g:cider_no_mappings                                      *g:cider_no_mappings*
+    Set it to `true` before a Clojure buffer is opened to keep cider.nvim
+    from defining the mappings in |cider-mappings|.
+
+==============================================================================
+HIGHLIGHTS                                                  *cider-highlights*
+
+The groups are links by default, so they follow your colorscheme.
+
+CiderReplPrompt     The prompt of the REPL. Links to |hl-Keyword|.
+CiderReplStdout     What the code prints. Links to |hl-String|.
+CiderReplStderr     Errors and what goes to stderr. Links to
+                    |hl-DiagnosticError|.
+CiderReplInfo       Notes from cider.nvim itself. Links to |hl-Comment|.
+CiderResult         A result next to the code. Links to
+                    `DiagnosticVirtualTextHint`.
+CiderResultError    An error next to the code. Links to
+                    `DiagnosticVirtualTextError`.
+
+==============================================================================
+LUA API                                                            *cider-api*
+
+require("cider").connect({target})                           *cider.connect()*
+    What |:CiderConnect| does. {target} is "port" or "host:port".
+
+require("cider").open_repl()                               *cider.open_repl()*
+require("cider").interrupt()                               *cider.interrupt()*
+require("cider").quit()                                         *cider.quit()*
+    What |:CiderRepl|, |:CiderInterrupt| and |:CiderQuit| do.
+
+require("cider").conn                                             *cider.conn*
+require("cider").repl                                             *cider.repl*
+    The current connection and its REPL, or nil when not connected.
+
+require("cider.eval").form({top})                          *cider.eval.form()*
+    Evaluate the form at the cursor: the innermost one, or the top-level
+    one when {top} is true.
+
+require("cider.eval").selection()                     *cider.eval.selection()*
+    Evaluate the visual selection. Call it from a Visual mode mapping.
+
+require("cider.eval").buffer()                           *cider.eval.buffer()*
+    Load the current buffer.
+
+require("cider.eval").set_repl_ns()                 *cider.eval.set_repl_ns()*
+    Switch the REPL to the namespace of the current buffer.
+
+ vim:tw=78:ts=8:sw=4:et:ft=help:norl:
