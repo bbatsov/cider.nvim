@@ -8,7 +8,9 @@ local M = {}
 M.conn = nil
 M.repl = nil
 
-local function port_from_file()
+-- The port in the .nrepl-port file of the project, which the server
+-- writes when it starts.
+function M.port_from_file()
   local file = vim.fs.find(".nrepl-port", { upward = true, type = "file" })[1]
   if file then
     return tonumber(vim.fn.readfile(file)[1])
@@ -38,7 +40,7 @@ function M.connect(target)
       return vim.notify(("cider: %s isn't a port or a host:port"):format(target), vim.log.levels.ERROR)
     end
   else
-    port = port_from_file()
+    port = M.port_from_file()
     if not port then
       return vim.notify("cider: no port given and no .nrepl-port file found", vim.log.levels.ERROR)
     end

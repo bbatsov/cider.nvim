@@ -129,6 +129,9 @@ servers stop saying so while you're connected, and asks them itself when
 it has to. They get a second to answer. |:CiderQuit| puts things back. A
 server that's also attached to buffers cider.nvim isn't in is left alone.
 
+`:checkhealth cider` says whether you're connected, to what, and which of
+the ops cider.nvim uses the server has.
+
 ==============================================================================
 COMMANDS                                                      *cider-commands*
 
