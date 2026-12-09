@@ -89,7 +89,10 @@ function M.form(top)
   local buf = api.nvim_get_current_buf()
   local text = buffer_text(buf)
   local cursor = api.nvim_win_get_cursor(0)
-  local s, e = parse.form_at(text, api.nvim_buf_get_offset(buf, cursor[1] - 1) + cursor[2] + 1, top)
+  -- In the indentation of a line the cursor is as good as on its first
+  -- character.
+  local col = math.max(cursor[2], #api.nvim_get_current_line():match("^%s*"))
+  local s, e = parse.form_at(text, api.nvim_buf_get_offset(buf, cursor[1] - 1) + col + 1, top)
   if not s then
     return vim.notify("cider: no form at the cursor", vim.log.levels.WARN)
   end
