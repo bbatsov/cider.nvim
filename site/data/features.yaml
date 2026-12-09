@@ -1,0 +1,28 @@
+# The list of features on the front page. docs is where the docs have more,
+# from the site's root.
+- name: A REPL with a prompt, where output streams in while you type
+  docs: docs/repl/
+- name: Enter submits a complete form and starts a new line in an incomplete one
+  docs: docs/repl/#typing
+- name: A prompt that shows the current namespace
+  docs: docs/repl/
+- name: Interrupts, for the evaluation that's taking too long
+  docs: docs/repl/#interrupting
+- name: Standard input, for code that calls `read-line`
+  docs: docs/repl/#standard-input
+- name: An input history that's kept between sessions
+  docs: docs/repl/#history
+- name: Evaluating the form at the cursor, the top-level form, the selection or the buffer
+  docs: docs/evaluation/
+- name: Results right next to the code
+  docs: docs/evaluation/#results
+- name: Forms in a `(comment ...)` evaluated one by one
+  docs: docs/evaluation/#comment-forms
+- name: Completion from the REPL, with your completion plugin or without one
+  docs: docs/code-intelligence/#completion
+- name: Arglists and docstrings with `K`
+  docs: docs/code-intelligence/#documentation
+- name: Jumping to definitions, the ones in your dependencies' jars too
+  docs: docs/code-intelligence/#definitions
+- name: No middleware, and no dependencies besides Neovim
+  docs: docs/installation/

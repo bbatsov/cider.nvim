@@ -1,0 +1,90 @@
+{{ define "main" }}
+{{- $gh := partialCached "github.html" . }}
+{{- $p := site.Params }}
+<a class="skip" href="#main">Skip to the content</a>
+{{ partial "topbar.html" (dict "stars" $gh.stars "home" true) }}
+
+<div class="layout" id="top">
+  <main id="main" class="text">
+    <section class="hero">
+      <h1 class="wordmark"><img src="{{ "icon.svg" | relURL }}" alt="" width="56" height="56"><span>cider.nvim</span></h1>
+      <p class="tagline">{{ .Params.tagline }}</p>
+      <p class="intro">{{ .Params.intro | markdownify }}</p>
+      <p class="command-label">{{ .Params.installLabel | markdownify }}:</p>
+      <div class="command">
+        <code>{{ .Params.install }}</code>
+        <button type="button" class="copy" data-copy="{{ .Params.install }}">copy</button>
+      </div>
+      <p class="version">{{ with $gh.version }}Latest release: <a href="{{ $gh.releaseURL }}">{{ . }}</a>,
+        and <a href="{{ $p.changelog }}">what's changed</a>.{{ else }}There's no release yet:
+        <a href="{{ $p.changelog }}">the changelog</a> has what's on main.{{ end }}</p>
+      {{- with .Params.hero }}
+      <figure class="wire-figure">
+        <div class="wire-bar"><span class="wire-title">{{ .title }}</span></div>
+        <pre class="term-body"><code>{{ .screen | safeHTML }}</code></pre>
+        {{- with .caption }}
+        <figcaption>{{ . | markdownify }}</figcaption>
+        {{- end }}
+      </figure>
+      {{- end }}
+    </section>
+
+    <section class="block" id="features">
+      <h2>What it does</h2>
+      {{- with hugo.Data.features }}
+      <section class="feature">
+        <ul class="links">
+          {{- range . }}
+          <li>{{ if .docs }}<a href="{{ .docs | relURL }}">{{ .name | markdownify }}</a>{{ else }}{{ .name | markdownify }}{{ end }}</li>
+          {{- end }}
+        </ul>
+      </section>
+      {{- end }}
+    </section>
+
+    {{- $news := partialCached "news.html" . }}
+    {{- if or $news $gh.version }}
+    <section class="block" id="news">
+      <h2>News</h2>
+      <ul class="news">
+        {{- with $gh.version }}
+        <li><span class="when">latest</span> <a href="{{ $gh.releaseURL }}">cider.nvim {{ . }} is the current release</a></li>
+        {{- end }}
+        {{- range $news }}
+        <li><time datetime="{{ .date.Format "2006-01-02" }}">{{ .date.Format "2006-01-02" }}</time> <a href="{{ .url }}">{{ .title }}</a></li>
+        {{- end }}
+      </ul>
+    </section>
+    {{- end }}
+
+    <section class="block" id="get-started">
+      <h2>Getting started</h2>
+      <ol class="steps">
+        {{- range .Params.steps }}
+        <li>{{ . | markdownify }}</li>
+        {{- end }}
+      </ol>
+      {{ with .Params.stepsNote }}<p>{{ . | markdownify }}</p>{{ end }}
+    </section>
+
+    {{- with hugo.Data.faq }}
+    <section class="block" id="faq">
+      <h2>Questions</h2>
+      <dl class="faq">
+        {{- range . }}
+        <dt>{{ .q }}</dt>
+        <dd>{{ .a | markdownify }}</dd>
+        {{- end }}
+      </dl>
+    </section>
+    {{- end }}
+
+    {{ with .Params.outro }}<p class="signoff">{{ . }}</p>{{ end }}
+    <footer class="colophon">
+      <p>&copy; {{ $p.since }}{{ if gt now.Year $p.since }}-{{ now.Year }}{{ end }} {{ $p.copyright }}
+        cider.nvim speaks <a href="{{ $p.nrepl }}">nREPL</a>.
+        <a href="{{ $p.sourceRepo }}">Source</a>.</p>
+    </footer>
+  </main>
+</div>
+{{ end }}

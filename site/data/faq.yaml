@@ -1,0 +1,50 @@
+- q: Where does it come from?
+  a: >-
+    I've been using Emacs for over 20 years and I've been working on
+    [CIDER](https://cider.mx) for most of the time it has existed. In 2025 I
+    decided to [take another look at Vim and
+    Neovim](https://batsov.com/articles/2025/05/20/rediscovering-vim/),
+    mostly because I was curious, and I've been spending a lot of time with them
+    ever since. At some point I started to wonder what CIDER would look like
+    in Neovim, and I finally decided it might be worth it to develop an
+    "official" port.
+
+- q: Will it do everything CIDER does?
+  a: >-
+    Probably not. Feature parity with CIDER for Emacs is not a goal at this
+    point. cider.nvim covers the basics and it does them with the ops that
+    come with nREPL. We'll see how things go from here, especially if
+    other people are interested in the project.
+    [The roadmap](https://github.com/bbatsov/cider.nvim/blob/main/ROADMAP.md)
+    has what I'm thinking about.
+
+- q: Do I need cider-nrepl?
+  a: >-
+    No. Everything works with a plain nREPL server, and babashka's built-in
+    one is fine too. cider.nvim doesn't use
+    [cider-nrepl](https://github.com/clojure-emacs/cider-nrepl) even when
+    it's there.
+
+- q: How is it different from Conjure?
+  a: >-
+    [Conjure](https://github.com/Olical/conjure) supports many languages
+    and shows results in a log buffer. cider.nvim does only Clojure, and has
+    a REPL you can type in, the way CIDER has. It also leaves completion,
+    docs and definitions to Neovim's LSP client instead of doing them on its
+    own. Use the one you like better, but don't load both in a Clojure
+    buffer, as they define the same mappings.
+
+- q: Does it work together with clojure-lsp?
+  a: >-
+    It should, but that hasn't been tested much. Both will answer when you
+    ask for completion, docs or a definition, so you'll get some things
+    twice.
+
+- q: Does it work with ClojureScript?
+  a: >-
+    Nobody has tried it yet. It's on the roadmap.
+
+- q: Which Neovim versions does it work with?
+  a: >-
+    0.12 and newer. The REPL needs the multi-line prompt buffers that came
+    with 0.12.
