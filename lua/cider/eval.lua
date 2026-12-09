@@ -11,6 +11,9 @@ local ns = api.nvim_create_namespace("cider.eval")
 api.nvim_set_hl(0, "CiderResult", { link = "DiagnosticVirtualTextHint", default = true })
 api.nvim_set_hl(0, "CiderResultError", { link = "DiagnosticVirtualTextError", default = true })
 
+-- How many characters of a result show up next to the code.
+M.max_result = 200
+
 local function buffer_text(buf)
   return table.concat(api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
 end
@@ -29,8 +32,15 @@ local function show_result(buf, row, result, hl)
     return
   end
   api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+  -- On one line, and only the start of something long. All of it is in
+  -- the REPL.
+  -- It can be a megabyte, of which the start will do.
+  result = vim.fn.strcharpart(result, 0, 10 * M.max_result):gsub("%s*\n%s*", " ")
+  if vim.fn.strchars(result) > M.max_result then
+    result = vim.fn.strcharpart(result, 0, M.max_result) .. " ..."
+  end
   api.nvim_buf_set_extmark(buf, ns, math.min(row, api.nvim_buf_line_count(buf) - 1), 0, {
-    virt_text = { { " => " .. result:gsub("%s*\n%s*", " "), hl } },
+    virt_text = { { " => " .. result, hl } },
   })
   api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, {
     group = api.nvim_create_augroup("cider.eval." .. buf, { clear = true }),
@@ -100,6 +110,13 @@ function M.form(top)
   eval(buf, text:sub(s, e), row, col, (position(text, e)))
 end
 
+-- Evaluates the text from FROM to TO, positions like those of getpos(), as
+-- a selection of TYPE would have it.
+local function eval_region(from, to, type, exclusive)
+  local lines = vim.fn.getregion(from, to, { type = type, exclusive = exclusive })
+  eval(api.nvim_get_current_buf(), table.concat(lines, "\n"), from[2] - 1, type == "V" and 0 or from[3] - 1, to[2] - 1)
+end
+
 -- Evaluates the visual selection.
 function M.selection()
   local from, to = vim.fn.getpos("v"), vim.fn.getpos(".")
@@ -107,9 +124,22 @@ function M.selection()
     from, to = to, from
   end
   local mode = vim.fn.mode()
-  local lines = vim.fn.getregion(from, to, { type = mode })
   api.nvim_feedkeys(vim.keycode("<Esc>"), "n", false)
-  eval(api.nvim_get_current_buf(), table.concat(lines, "\n"), from[2] - 1, mode == "V" and 0 or from[3] - 1, to[2] - 1)
+  eval_region(from, to, mode)
+end
+
+-- Evaluates what a motion moves over. It's for an expr mapping: it returns
+-- the keys that make Vim wait for the motion.
+function M.operator()
+  vim.o.operatorfunc = "v:lua.require'cider.eval'.motion"
+  return "g@"
+end
+
+-- The 'operatorfunc' of operator().
+function M.motion(kind)
+  -- The marks are on the first and the last character, whatever
+  -- 'selection' says.
+  eval_region(vim.fn.getpos("'["), vim.fn.getpos("']"), kind == "line" and "V" or "v", false)
 end
 
 -- Loads the whole buffer with the load-file op, which is how a namespace

@@ -17,6 +17,7 @@ end
 command("CiderConnect", "connect", { nargs = "?", desc = "Connect to an nREPL server ([host:]port)" })
 command("CiderRepl", "open_repl", { desc = "Switch to the REPL" })
 command("CiderReplClear", "clear_repl", { desc = "Clear the REPL" })
+command("CiderLastError", "last_error", { desc = "Print the stack trace of the last error in the REPL" })
 command("CiderInterrupt", "interrupt", { desc = "Interrupt the running evaluation" })
 command("CiderQuit", "quit", { desc = "Close the connection and its REPL" })
 command("CiderEvalBuffer", "buffer", { desc = "Load the current buffer" }, "cider.eval")

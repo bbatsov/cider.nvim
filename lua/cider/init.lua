@@ -120,19 +120,19 @@ function M.open_repl()
   end
 end
 
-function M.interrupt()
-  local connected = M.connected_repl()
-  if connected then
-    connected:interrupt()
+-- A function that calls METHOD of the REPL, when there's a connection.
+local function on_repl(method)
+  return function()
+    local connected = M.connected_repl()
+    if connected then
+      connected[method](connected)
+    end
   end
 end
 
-function M.clear_repl()
-  local connected = M.connected_repl()
-  if connected then
-    connected:clear()
-  end
-end
+M.interrupt = on_repl("interrupt")
+M.last_error = on_repl("last_error")
+M.clear_repl = on_repl("clear")
 
 function M.quit()
   generation = generation + 1

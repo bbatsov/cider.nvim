@@ -16,12 +16,18 @@ Clojure buffers get these mappings:
 | `<LocalLeader>ee`  | Evaluate the form at the cursor                  |
 | `<LocalLeader>er`  | Evaluate the top-level form at the cursor        |
 | `<LocalLeader>e`   | Evaluate the selection, in Visual mode           |
+| `<LocalLeader>E`   | Evaluate what a motion moves over                |
 | `<LocalLeader>eb`  | Load the buffer                                  |
 | `<LocalLeader>ei`  | Interrupt the running evaluation                 |
+| `<LocalLeader>se`  | Print the stack trace of the last error          |
 | `<LocalLeader>sn`  | Switch the REPL to the namespace of the buffer   |
 | `<LocalLeader>z`   | Switch to the REPL                               |
 
 The form at the cursor is the innermost list, vector, map or set around it.
+
+`<LocalLeader>E` is an operator, so it takes a motion or a text object:
+`<LocalLeader>Ea(` evaluates the list around the cursor, `<LocalLeader>Eip`
+the paragraph, and `<LocalLeader>E_` the line.
 
 To define your own mappings, set `vim.g.cider_no_mappings = true` and map
 the functions yourself, for instance in `after/ftplugin/clojure.lua`:
@@ -42,8 +48,16 @@ stays there until you change the buffer or evaluate something else. An
 error shows up in the same place.
 
 The REPL gets the result too, under the first line of the code you
-evaluated, together with everything the code printed. That's where to look
-when a value is too long to fit next to the code.
+evaluated, together with everything the code printed. Next to the code you
+get one line of the result, and only its first 200 characters. All of it is
+in the REPL, printed on several lines when it's long.
+
+## Errors
+
+An error shows up next to the code and in the REPL, as the message of the
+exception. `<LocalLeader>se`, or `:CiderLastError`, prints the stack trace
+of the last one in the REPL. That's `(clojure.repl/pst *e)`, so you can
+type it at the prompt as well.
 
 ## Namespaces
 

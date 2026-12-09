@@ -32,6 +32,10 @@ Output is a stream. What your code prints shows up above the prompt as it
 arrives, even while you're typing the next form. Values come after it, and
 errors are highlighted.
 
+A long value is pretty-printed, on as many lines as it takes. No more than
+1 MB of a value gets printed, and the REPL says so when it cuts one off.
+That's what keeps `(range)` from taking down both the server and Neovim.
+
 The next prompt shows up right away, before the evaluation is done. You can
 keep typing and submit more forms. They're evaluated one after another.
 When an evaluation takes more than a moment, a line above the prompt says
