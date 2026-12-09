@@ -147,7 +147,10 @@ end
 function M.set_repl_ns()
   local repl = cider.connected_repl()
   if repl then
-    repl:eval(("(in-ns '%s)"):format(cider.buffer_ns(api.nvim_get_current_buf())))
+    -- The prompt says where we are, so the namespace object in-ns returns
+    -- is left out.
+    local code = ("(in-ns '%s)"):format(cider.buffer_ns(api.nvim_get_current_buf()))
+    repl:request({ op = "eval", code = code }, nil, { value = true })
   end
 end
 
