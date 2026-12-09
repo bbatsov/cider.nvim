@@ -125,3 +125,19 @@ test("repl: the prompt's highlight follows the prompt", function()
   ]])
   eq({ { 0, 7 } }, last)
 end)
+
+-- babashka's server never asks for input.
+if helper.jvm then
+  test("repl: code that reads from stdin gets what's typed", function()
+    local child = helper.nvim()
+    child.keys("(read-line)<CR>")
+    assert(vim.wait(5000, function()
+      return child.lua("return require('cider').repl.need_input") == true
+    end, 20), "the server didn't ask for input")
+    -- No prompt while the input is for the running code.
+    local lines = child.lines()
+    eq("", lines[#lines])
+    child.keys("hello there<CR>")
+    child.wait_for('"hello there"\nuser=> ')
+  end)
+end

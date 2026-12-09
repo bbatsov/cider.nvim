@@ -37,6 +37,17 @@ test("lsp: hover shows the arglists and the docstring", function()
   )
 end)
 
+-- babashka has no jars to point to.
+if helper.jvm then
+  test("lsp: finds the definition of a var in a jar", function()
+    local child, request = setup("(str/jo|in 1)")
+    local result = request("textDocument/definition")
+    assert(result.uri:find("^zipfile:///.+clojure.+%.jar::clojure/string%.clj$"), result.uri)
+    -- Opening it is up to Neovim's zip plugin, which takes unzip.
+    assert(result.range.start.line > 0)
+  end)
+end
+
 test("lsp: hover on something unknown is empty", function()
   local child, request = setup("(no-such-|thing 1)")
   eq(vim.NIL, request("textDocument/hover"))

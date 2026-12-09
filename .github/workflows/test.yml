@@ -25,3 +25,30 @@ jobs:
         run: curl -fsSL https://raw.githubusercontent.com/babashka/babashka/master/install | sudo bash
       - run: nvim --version
       - run: make test
+
+  # The same tests against nREPL on the JVM, which asks for input and has
+  # its sources in jars, unlike babashka.
+  test-jvm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Neovim
+        run: |
+          curl -fsSL "https://github.com/neovim/neovim/releases/download/stable/nvim-linux-x86_64.tar.gz" | sudo tar xz -C /opt
+          echo /opt/nvim-linux-x86_64/bin >> "$GITHUB_PATH"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: DeLaGuardo/setup-clojure@13.4
+        with:
+          cli: latest
+      - run: make test-jvm
+
+  test-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install neovim borkdude/brew/babashka
+      - run: nvim --version
+      - run: make test

@@ -28,14 +28,28 @@ local function listening(port)
   return result
 end
 
--- Starts a babashka nREPL server, shared by all tests, and returns its port.
+-- Whether the tests talk to nREPL on the JVM (make test-jvm) and not to
+-- babashka. The two differ here and there, see AGENTS.md.
+M.jvm = vim.env.CIDER_TEST_SERVER == "jvm"
+
+local jvm_deps = '{:deps {nrepl/nrepl {:mvn/version "1.3.1"}}}'
+
+-- Starts an nREPL server, shared by all tests, and returns its port.
 function M.server()
   if not M.port then
     local port = free_port()
-    M.server_process = vim.system({ "bb", "nrepl-server", tostring(port) })
-    assert(vim.wait(10000, function()
+    local command = { "bb", "nrepl-server", tostring(port) }
+    if M.jvm then
+      command = { "clojure", "-Sdeps", jvm_deps, "-M", "-m", "nrepl.cmdline", "--port", tostring(port) }
+    end
+    -- In a directory of its own, so that it doesn't write a .nrepl-port
+    -- file here.
+    local dir = vim.fn.tempname()
+    vim.fn.mkdir(dir, "p")
+    M.server_process = vim.system(command, { cwd = dir })
+    assert(vim.wait(120000, function()
       return listening(port)
-    end, 100), "the babashka nREPL server didn't start")
+    end, 100), "the nREPL server didn't start")
     M.port = port
   end
   return M.port

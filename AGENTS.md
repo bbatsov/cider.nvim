@@ -35,6 +35,10 @@ second Neovim and drives it over RPC. Typing has to go through the real
 input loop: keys fed to a headless Neovim from a `-l` script never reach
 Insert mode.
 
+`make test-jvm` runs the same tests against nREPL on the JVM (it takes the
+Clojure CLI), plus the ones for what babashka doesn't do, which are inside
+`if helper.jvm`. Run it after changing anything about stdin or definitions.
+
 The tests share one server, so namespaces outlive a test.
 `helper.source_buffer()` gives each test a namespace of its own.
 
@@ -74,8 +78,8 @@ shows, and look at a few frames of the result.
   it runs, so an eval sent right after a `load-file` of a new namespace can
   fail with `namespace-not-found`.
 - babashka doesn't ask for stdin (`need-input`), and reports the files of
-  built-in vars as relative paths. Check stdin and jumping into jars on a
-  JVM server.
+  built-in vars as relative paths. The tests for stdin and for jumping
+  into jars only run with `make test-jvm`.
 - Neovim keeps the cursor's column when it jumps to a line, so the cursor
   is often in the indentation of a form and not on it. Evaluation treats
   that as being on the line's first character.
