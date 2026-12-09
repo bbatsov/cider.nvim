@@ -1,3 +1,9 @@
+-- Nothing here loads the plugin: that waits for a connection or a mapping.
+local cider = package.loaded["cider"]
+if cider and cider.conn then
+  require("cider.lsp").attach(0)
+end
+
 if vim.g.cider_no_mappings then
   return
 end

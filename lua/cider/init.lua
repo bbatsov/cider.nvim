@@ -70,6 +70,12 @@ function M.connect(target)
           end
         end),
       })
+      require("cider.lsp").attach(M.repl.buf)
+      for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+        if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].filetype == "clojure" then
+          require("cider.lsp").attach(buf)
+        end
+      end
     end,
     on_close = function()
       if M.conn ~= this then
@@ -79,6 +85,7 @@ function M.connect(target)
         M.repl:info("\n;; Connection closed")
       end
       M.conn = nil
+      require("cider.lsp").stop()
     end,
   })
 end
@@ -120,6 +127,7 @@ end
 
 function M.quit()
   generation = generation + 1
+  require("cider.lsp").stop()
   if M.conn then
     M.conn:close()
     M.conn = nil
