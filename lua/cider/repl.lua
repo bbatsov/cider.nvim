@@ -100,13 +100,53 @@ function Repl:update_prompt()
   self:highlight_prompt()
 end
 
--- Appends TEXT above the prompt. Output is a stream, so a chunk that
--- doesn't end in a newline leaves its last line open for the next chunk.
+-- Appends TEXT above the prompt. The buffer gets it in a moment, together
+-- with whatever else arrives till then: a program that prints a lot sends
+-- thousands of small pieces, and a change to the buffer for each of them
+-- is slow.
 function Repl:emit(text, hl)
-  local buf = self.buf
-  if text == "" or not api.nvim_buf_is_valid(buf) then
+  if text == "" then
     return
   end
+  local last = self.pending[#self.pending]
+  if last and last.hl == hl then
+    last[#last + 1] = text
+  else
+    self.pending[#self.pending + 1] = { text, hl = hl }
+  end
+  self.mid_line = text:sub(-1) ~= "\n"
+  if #self.pending == 1 and #self.pending[1] == 1 then
+    -- The first piece since the last flush.
+    vim.schedule(function()
+      self:flush()
+    end)
+  end
+end
+
+-- Puts what emit() collected into the buffer.
+function Repl:flush()
+  local pending = self.pending
+  self.pending = {}
+  local buf = self.buf
+  if #pending == 0 or not api.nvim_buf_is_valid(buf) then
+    return
+  end
+  for _, piece in ipairs(pending) do
+    self:write(table.concat(piece), piece.hl)
+  end
+  -- Keep windows the user isn't typing in scrolled to the latest output.
+  local line_count = api.nvim_buf_line_count(buf)
+  for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+    if win ~= api.nvim_get_current_win() then
+      api.nvim_win_set_cursor(win, { line_count, 0 })
+    end
+  end
+end
+
+-- Writes TEXT above the prompt. Output is a stream, so a chunk that
+-- doesn't end in a newline leaves its last line open for the next chunk.
+function Repl:write(text, hl)
+  local buf = self.buf
   local function highlight(row, col, end_row, end_col)
     if hl then
       api.nvim_buf_set_extmark(buf, ns, row, col, {
@@ -147,20 +187,52 @@ function Repl:emit(text, hl)
       self.open_mark = api.nvim_buf_set_extmark(buf, ns, last, 0, {})
     end
   end
-
-  -- Keep windows the user isn't typing in scrolled to the latest output.
-  local line_count = api.nvim_buf_line_count(buf)
-  for _, win in ipairs(vim.fn.win_findbuf(buf)) do
-    if win ~= api.nvim_get_current_win() then
-      api.nvim_win_set_cursor(win, { line_count, 0 })
-    end
-  end
 end
 
 function Repl:fresh_line()
-  if self.open_mark then
+  if self.mid_line then
     self:emit("\n")
   end
+end
+
+-- Removes everything above the prompt.
+function Repl:clear()
+  self.pending = {}
+  self.mid_line = false
+  if self.open_mark then
+    api.nvim_buf_del_extmark(self.buf, ns, self.open_mark)
+    self.open_mark = nil
+  end
+  -- The highlights of the output too, which would stay around as empty
+  -- marks.
+  local prompt_row = self:input_start()
+  api.nvim_buf_clear_namespace(self.buf, ns, 0, prompt_row)
+  api.nvim_buf_set_lines(self.buf, 0, prompt_row, true, {})
+end
+
+-- How long an evaluation runs before the REPL says so, in milliseconds.
+-- Most are over long before that.
+M.busy_after = 300
+
+-- Says above the prompt that something is running, which nothing else
+-- does: the prompt is there for the next input right away.
+function Repl:show_busy()
+  local buf = self.buf
+  if not api.nvim_buf_is_valid(buf) then
+    return
+  end
+  if not self.busy or self.need_input then
+    if self.busy_mark then
+      api.nvim_buf_del_extmark(buf, ns, self.busy_mark)
+      self.busy_mark = nil
+    end
+    return
+  end
+  self.busy_mark = api.nvim_buf_set_extmark(buf, ns, (self:input_start()), 0, {
+    id = self.busy_mark,
+    virt_lines = { { { ";; Evaluating, <C-c> interrupts it", "CiderReplInfo" } } },
+    virt_lines_above = true,
+  })
 end
 
 -- A note from cider.nvim itself.
@@ -193,6 +265,7 @@ function Repl:handle(msg, hide)
     self.need_input = true
     self:fresh_line()
     self:update_prompt()
+    self:show_busy()
   end
   if nrepl.has_status(msg, "interrupted") then
     self:info(";; Interrupted")
@@ -202,6 +275,8 @@ function Repl:handle(msg, hide)
     self.running = vim.tbl_filter(function(id)
       return id ~= msg.id
     end, self.running)
+    self.busy = self.busy and #self.running > 0
+    self:show_busy()
   end
 end
 
@@ -217,6 +292,12 @@ function Repl:request(msg, observer, hide)
   end)
   if id then
     self.running[#self.running + 1] = id
+    vim.defer_fn(function()
+      if vim.tbl_contains(self.running, id) then
+        self.busy = true
+        self:show_busy()
+      end
+    end, M.busy_after)
   end
   return id
 end
@@ -231,6 +312,7 @@ function Repl:on_submit(text)
   self.prompt_mark = nil
   vim.schedule(function()
     self:highlight_prompt()
+    self:show_busy()
   end)
   if self.conn.closed then
     self:info(";; Not connected")
@@ -314,6 +396,7 @@ function M.new(conn)
     conn = conn,
     ns = "user",
     running = {},
+    pending = {},
     history = read_history(),
   }, Repl)
 
@@ -348,6 +431,9 @@ function M.new(conn)
   map("n", "<C-c>", function()
     self:interrupt()
   end, "Interrupt the running evaluation")
+  map({ "i", "n" }, "<C-l>", function()
+    self:clear()
+  end, "Clear the REPL")
   for lhs, delta in pairs({ ["<M-p>"] = -1, ["<M-n>"] = 1, ["<C-Up>"] = -1, ["<C-Down>"] = 1 }) do
     map({ "i", "n" }, lhs, function()
       self:history_step(delta)

@@ -34,6 +34,11 @@ errors are highlighted.
 
 The next prompt shows up right away, before the evaluation is done. You can
 keep typing and submit more forms. They're evaluated one after another.
+When an evaluation takes more than a moment, a line above the prompt says
+that it's still running.
+
+`C-l` clears the REPL, in Insert and in Normal mode, and keeps what you've
+typed at the prompt. `:CiderReplClear` does the same from any buffer.
 
 ## Interrupting
 
