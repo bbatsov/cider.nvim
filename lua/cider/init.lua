@@ -1,0 +1,134 @@
+local nrepl = require("cider.nrepl")
+local parse = require("cider.parse")
+local repl = require("cider.repl")
+
+local M = {}
+
+-- The current connection and its REPL.
+M.conn = nil
+M.repl = nil
+
+local function port_from_file()
+  local file = vim.fs.find(".nrepl-port", { upward = true, type = "file" })[1]
+  if file then
+    return tonumber(vim.fn.readfile(file)[1])
+  end
+end
+
+-- Parses "port" or "host:port". Returns the host and the port.
+function M.parse_target(target)
+  if target:find("^%d+$") then
+    return "localhost", tonumber(target)
+  end
+  local host, port = target:match("^(.+):(%d+)$")
+  return host, tonumber(port)
+end
+
+-- Bumped by every connect and quit, so that a connection that takes a while
+-- to come up can tell it's no longer wanted.
+local generation = 0
+
+-- Connects to an nREPL server and opens its REPL. TARGET is "port" or
+-- "host:port". Without it the port comes from the project's .nrepl-port.
+function M.connect(target)
+  local host, port = "localhost", nil
+  if target and target ~= "" then
+    host, port = M.parse_target(target)
+    if not port then
+      return vim.notify(("cider: %s isn't a port or a host:port"):format(target), vim.log.levels.ERROR)
+    end
+  else
+    port = port_from_file()
+    if not port then
+      return vim.notify("cider: no port given and no .nrepl-port file found", vim.log.levels.ERROR)
+    end
+  end
+  M.quit()
+  local mine = generation
+  local this
+  nrepl.connect({
+    host = host,
+    port = port,
+    on_connect = function(conn, err)
+      if not conn then
+        return vim.notify(("cider: can't connect to %s:%d: %s"):format(host, port, err), vim.log.levels.ERROR)
+      end
+      if mine ~= generation then
+        return conn:close()
+      end
+      this = conn
+      M.conn = conn
+      M.repl = repl.new(conn)
+      M.repl:open()
+      -- Without its buffer there's no REPL, and so no point in the
+      -- connection.
+      vim.api.nvim_create_autocmd("BufWipeout", {
+        buffer = M.repl.buf,
+        callback = vim.schedule_wrap(function()
+          if M.conn == conn then
+            M.quit()
+          end
+        end),
+      })
+    end,
+    on_close = function()
+      if M.conn ~= this then
+        return
+      end
+      if M.repl then
+        M.repl:info("\n;; Connection closed")
+      end
+      M.conn = nil
+    end,
+  })
+end
+
+-- The REPL to evaluate in, or nil, with a note saying why, when there's no
+-- connection.
+function M.connected_repl()
+  if M.conn and M.repl then
+    return M.repl
+  end
+  vim.notify("cider: not connected, use :CiderConnect", vim.log.levels.WARN)
+end
+
+-- The namespace BUF is about: the one its file declares, the REPL's for
+-- the REPL, and user when there's none.
+function M.buffer_ns(buf)
+  if M.repl and M.repl.buf == buf then
+    return M.repl.ns
+  end
+  -- The ns form is at the top of a file, so that's all that gets read.
+  local top = vim.api.nvim_buf_get_lines(buf, 0, 500, false)
+  return parse.ns(table.concat(top, "\n")) or "user"
+end
+
+function M.open_repl()
+  if M.repl then
+    M.repl:open()
+  else
+    M.connected_repl()
+  end
+end
+
+function M.interrupt()
+  local connected = M.connected_repl()
+  if connected then
+    connected:interrupt()
+  end
+end
+
+function M.quit()
+  generation = generation + 1
+  if M.conn then
+    M.conn:close()
+    M.conn = nil
+  end
+  local old = M.repl
+  M.repl = nil
+  if old then
+    pcall(vim.api.nvim_buf_delete, old.buf, { force = true })
+  end
+end
+
+return M

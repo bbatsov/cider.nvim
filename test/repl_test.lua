@@ -1,0 +1,126 @@
+local helper = require("helper")
+local eq = helper.eq
+
+test("repl: greets with a banner and a prompt", function()
+  local child = helper.nvim()
+  local lines = child.lines()
+  assert(lines[1]:find("^;; Connected to nrepl://127.0.0.1:%d+$"), lines[1])
+  assert(lines[2]:find("^;; clojure .+, nrepl "), lines[2])
+  eq("user=> ", lines[#lines])
+end)
+
+test("repl: evaluates the input and shows the value", function()
+  local child = helper.nvim()
+  child.keys("(+ 1 2)<CR>")
+  child.wait_for("user=> (+ 1 2)\n3\nuser=> ")
+end)
+
+test("repl: joins output that arrives in pieces", function()
+  local child = helper.nvim()
+  child.keys('(do (print "a") (flush) (Thread/sleep 50) (print "b") (println "c") (print "d") 42)<CR>')
+  child.wait_for("\nabc\nd\n42\nuser=> ")
+end)
+
+test("repl: Enter starts a new line until the form is complete", function()
+  local child = helper.nvim()
+  child.keys("(defn square [x]<CR>(* x x))<CR>")
+  child.wait_for("#'user/square")
+  local lines = child.lines()
+  eq("user=> (defn square [x]", lines[3])
+  assert(lines[4]:find("^%s*%(%* x x%)%)$"), lines[4])
+  child.keys("(square 7)<CR>")
+  child.wait_for("\n49\n")
+end)
+
+test("repl: output goes above the form being typed", function()
+  local child = helper.nvim()
+  child.keys('(do (Thread/sleep 200) (println "late"))<CR>')
+  child.keys("(+ 1")
+  child.wait_for("late\nnil\n")
+  local lines = child.lines()
+  eq("user=> (+ 1", lines[#lines])
+end)
+
+test("repl: the prompt follows the namespace", function()
+  local child = helper.nvim()
+  child.keys("(ns foo.bar)<CR>")
+  child.wait_for("foo.bar=> ")
+  local lines = child.lines()
+  eq("foo.bar=> ", lines[#lines])
+end)
+
+test("repl: shows errors", function()
+  local child = helper.nvim()
+  child.keys("(/ 1 0)<CR>")
+  child.wait_for("Divide by zero")
+end)
+
+test("repl: steps through the input history", function()
+  local child = helper.nvim()
+  child.keys("(+ 1 2)<CR>")
+  child.wait_for("\n3\n")
+  child.keys(":second<CR>")
+  child.wait_for("\n:second\nuser=> ")
+  child.keys("draft<M-p><M-p>")
+  child.wait_for("user=> (+ 1 2)")
+  child.keys("<M-n>")
+  child.wait_for("user=> :second")
+  child.keys("<M-n>")
+  child.wait_for("user=> draft")
+end)
+
+test("repl: C-c interrupts the running evaluation", function()
+  local child = helper.nvim()
+  child.keys("(Thread/sleep 60000)<CR>")
+  child.wait_for("(Thread/sleep 60000)\nuser=> ")
+  child.keys("<C-c>")
+  child.wait_for(";; Interrupted\nuser=> ")
+  eq({}, child.lua("return require('cider').repl.running"))
+end)
+
+test("repl: the scrollback can't be edited", function()
+  local child = helper.nvim()
+  local before = child.lines()
+  child.keys("<Esc>ggddx")
+  vim.wait(100)
+  eq(before, child.lines())
+end)
+
+test("repl: reads the target of a connection", function()
+  local cider = require("cider")
+  eq({ "localhost", 7888 }, { cider.parse_target("7888") })
+  eq({ "example.org", 7888 }, { cider.parse_target("example.org:7888") })
+  eq({ "::1", 7888 }, { cider.parse_target("::1:7888") })
+  eq({}, { cider.parse_target("devbox") })
+  eq({}, { cider.parse_target("node42") })
+end)
+
+test("repl: wiping its buffer closes the connection", function()
+  local child = helper.nvim()
+  child.lua("vim.cmd.stopinsert() vim.cmd('bwipeout!')")
+  assert(vim.wait(2000, function()
+    return child.lua("return require('cider').conn == nil and require('cider').repl == nil")
+  end, 20), "still connected")
+end)
+
+test("repl: the prompt's highlight follows the prompt", function()
+  local child = helper.nvim()
+  child.keys("(ns a.rather.long.namespace)<CR>")
+  child.wait_for("a.rather.long.namespace=> ")
+  child.keys("(in-ns 'user)<CR>")
+  child.wait_for("\nuser=> ")
+  vim.wait(100)
+  local last = child.lua([[
+    local repl = require("cider").repl
+    local ns = vim.api.nvim_get_namespaces()["cider.repl"]
+    local row = vim.api.nvim_buf_line_count(repl.buf) - 1
+    local found = {}
+    for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(repl.buf, ns, { row, 0 }, { row, -1 }, { details = true })) do
+      if mark[4].hl_group == "CiderReplPrompt" then
+        found[#found + 1] = { mark[3], mark[4].end_col }
+      end
+    end
+    return found
+  ]])
+  eq({ { 0, 7 } }, last)
+end)
