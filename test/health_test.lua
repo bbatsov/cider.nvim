@@ -1,0 +1,22 @@
+local helper = require("helper")
+
+-- What :checkhealth cider says in CHILD.
+local function report(child)
+  child.lua("vim.cmd.stopinsert() vim.cmd('checkhealth cider')")
+  return child.lua("return table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), '\\n')")
+end
+
+test("health: reports on the connection and the server's ops", function()
+  local child = helper.nvim()
+  local text = report(child)
+  assert(text:find("Connected to nrepl://127.0.0.1:%d+"), text)
+  assert(text:find("The server has the completions op", 1, true), text)
+  assert(not text:find("ERROR", 1, true), text)
+end)
+
+test("health: says so when there's no connection", function()
+  local child = helper.nvim()
+  child.lua("require('cider').quit()")
+  local text = report(child)
+  assert(text:find("Not connected", 1, true), text)
+end)

@@ -38,6 +38,13 @@ give one.
 Once connected, the [REPL](../repl/) opens in a split at the bottom. Its
 first lines say what you're connected to.
 
+## When something's off
+
+`:checkhealth cider` tells you whether you're connected, to what, and which
+ops the server has. cider.nvim needs `eval`, `load-file`, `interrupt`,
+`stdin`, `lookup` and `completions`. A server that's missing one of them
+still works for everything else.
+
 ## One connection
 
 There's one connection at a time, with a single nREPL session.
