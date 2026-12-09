@@ -1,0 +1,7 @@
+{{- /* A recording in a docs page: {{< cast "overview" >}}, with the poster
+       and the caption the front page gives it in its front matter, when
+       it's the one at its top. */ -}}
+{{- $name := .Get 0 }}
+{{- $cast := dict "cast" $name "poster" "end" }}
+{{- with site.Home.Params.hero }}{{ if eq .cast $name }}{{ $cast = . }}{{ end }}{{ end }}
+{{- partial "cast.html" $cast -}}

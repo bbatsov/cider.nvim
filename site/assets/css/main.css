@@ -327,6 +327,38 @@ dl.faq dd { margin: 0.3rem 0 0; }
 .term-body .out { color: #6be6a6; }
 .term-body .dim { color: var(--w-dim); }
 
+/* The recordings. Without JavaScript there's only a note saying so, and
+   until a player's up, the room it'll take, which cast.html works out. */
+
+.cast-note { margin: 0; padding: 0.95rem 0.9rem; color: var(--w-dim); font: 13.5px/1.5 var(--sans); }
+.cast-note a { color: var(--w-client); }
+.js .cast-note { display: none; }
+.js .cast:not(.loaded) { aspect-ratio: var(--cast-ratio); }
+.cast .ap-wrapper { display: block; }
+
+/* The terminal's colors, from the windows'. Neovim in the recordings
+   uses its own colors, so these only show in what the shell prints. */
+.asciinema-player-theme-cider {
+  --term-color-foreground: #d8dfe7;
+  --term-color-background: #0b1016;
+  --term-color-0: #1e2934;
+  --term-color-1: #ff8f8f;
+  --term-color-2: #6be6a6;
+  --term-color-3: #e9c47f;
+  --term-color-4: #3cb2ff;
+  --term-color-5: #f2a66b;
+  --term-color-6: #84c9ff;
+  --term-color-7: #d8dfe7;
+  --term-color-8: #74828f;
+  --term-color-9: #ffb3b3;
+  --term-color-10: #96fd9a;
+  --term-color-11: #f5d9a3;
+  --term-color-12: #6cc6ff;
+  --term-color-13: #f7bf8f;
+  --term-color-14: #b3dcff;
+  --term-color-15: #eef2f6;
+}
+
 /* The docs: the pages down the side, and the one being read */
 
 .docs {

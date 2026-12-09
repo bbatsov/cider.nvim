@@ -44,3 +44,10 @@
   </main>
 </div>
 {{ end }}
+
+{{ define "scripts" }}
+{{- if .HasShortcode "cast" }}
+{{- $player := partialCached "player.html" "js" "js" | fingerprint }}
+<script src="{{ $player.RelPermalink }}" integrity="{{ $player.Data.Integrity }}" defer></script>
+{{- end }}
+{{- end }}
