@@ -81,7 +81,14 @@ form around it, the visual selection, or the whole buffer. See
 
 The result is shown after the code, until the buffer changes or you evaluate
 something else. The REPL gets the result too, along with whatever the code
-printed.
+printed. Next to the code there's room for one line, so of a long result
+you get the first 200 characters there, and all of it in the REPL.
+
+Values are pretty-printed in the REPL, and cut off after 1 MB, which is
+what keeps `(range)` from taking down the server.
+
+An error shows up as the message of its exception. |:CiderLastError| prints
+the stack trace of the last one.
 
 Code is evaluated in the namespace its file declares, so that namespace has
 to exist. Load the buffer once (|:CiderEvalBuffer|) and you're set. The `ns`
@@ -151,6 +158,10 @@ COMMANDS                                                      *cider-commands*
 :CiderReplClear                                              *:CiderReplClear*
     Clear the REPL.
 
+:CiderLastError                                              *:CiderLastError*
+    Print the stack trace of the last error in the REPL. That's what
+    `(clojure.repl/pst *e)` does.
+
 :CiderInterrupt                                              *:CiderInterrupt*
     Interrupt the running evaluation.
 
@@ -165,8 +176,11 @@ Clojure buffers get these buffer-local mappings:
 <LocalLeader>ee     Evaluate the form at the cursor.
 <LocalLeader>er     Evaluate the top-level form at the cursor.
 <LocalLeader>e      Evaluate the selection (Visual mode).
+<LocalLeader>E      Evaluate what a motion moves over, e.g. `<LocalLeader>Ea(`
+                    or `<LocalLeader>Eip`.
 <LocalLeader>eb     Load the buffer.
 <LocalLeader>ei     Interrupt the running evaluation.
+<LocalLeader>se     Print the stack trace of the last error.
 <LocalLeader>sn     Switch the REPL to the namespace of the buffer.
 <LocalLeader>z      Switch to the REPL.
 

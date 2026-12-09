@@ -8,6 +8,14 @@ local M = {}
 local ns = api.nvim_create_namespace("cider.repl")
 local history_max = 500
 
+-- How values are printed: on several lines when they're long, and no more
+-- than a megabyte of them, so that (range) doesn't take the server down.
+local quota = 1024 * 1024
+local print_options = {
+  ["nrepl.middleware.print/print"] = "nrepl.util.print/pprint",
+  ["nrepl.middleware.print/quota"] = quota,
+}
+
 for group, link in pairs({
   CiderReplPrompt = "Keyword",
   CiderReplStdout = "String",
@@ -255,7 +263,10 @@ function Repl:handle(msg, hide)
   end
   if msg.value and not hide.value then
     self:fresh_line()
-    self:emit(msg.value .. "\n")
+    self:emit(msg.value:gsub("\n$", "") .. "\n")
+    if nrepl.has_status(msg, "nrepl.middleware.print/truncated") then
+      self:info(";; The value was cut off at 1 MB")
+    end
   end
   if msg.ns and msg.ns ~= self.ns and not hide.ns then
     self.ns = msg.ns
@@ -284,6 +295,7 @@ end
 -- names) and keeps track of it as something that can be interrupted.
 -- OBSERVER, if any, sees every response as well.
 function Repl:request(msg, observer, hide)
+  msg = vim.tbl_extend("keep", msg, print_options)
   local id = self.conn:send(msg, function(response)
     if observer then
       observer(response)
@@ -305,6 +317,30 @@ end
 -- Evaluates CODE, showing its output and result in the REPL.
 function Repl:eval(code)
   return self:request({ op = "eval", code = code })
+end
+
+-- Prints the stack trace of the last error, which the server keeps in *e.
+-- It's done in a copy of the session, as an evaluation in the session
+-- itself would become its *1.
+function Repl:last_error()
+  local conn = self.conn
+  conn:send({ op = "clone" }, function(clone)
+    local session = clone["new-session"]
+    local printed = false
+    self:request({
+      op = "eval",
+      session = session,
+      code = "(when *e ((requiring-resolve 'clojure.repl/pst) *e 50))",
+    }, function(msg)
+      printed = printed or msg.err ~= nil
+      if nrepl.has_status(msg, "done") then
+        if not printed then
+          self:info(";; No error so far")
+        end
+        conn:send({ op = "close", session = session })
+      end
+    end, { value = true, ns = true })
+  end)
 end
 
 function Repl:on_submit(text)

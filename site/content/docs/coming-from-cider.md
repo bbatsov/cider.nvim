@@ -54,5 +54,5 @@ Everything that needs cider-nrepl: the debugger, the inspector, the test
 runner, stack trace buffers, macroexpansion, tracing, the namespace browser
 and the rest. Some of these may come later as optional features.
 
-Also missing for now: jack-in, ClojureScript, pretty-printing, more than
+Also missing for now: jack-in, ClojureScript, more than
 one connection, and evaluating to a comment or to the REPL's prompt.

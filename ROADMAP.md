@@ -13,13 +13,9 @@ what's below keeps to it, as nREPL and Clojure itself (`clojure.repl`,
 
 What's there, made solid.
 
-- Results that don't fit next to the code: pretty-printed with nREPL's own
-  print middleware, cut off at a size limit, and shown in a window of
-  their own on demand.
-- The stack trace of the last error on demand (`*e` and `clojure.repl/pst`).
-- An operator for evaluating a motion or a text object.
-- Bringing an earlier input in the REPL back to the prompt.
-- `:checkhealth cider`.
+- A limit on how much the REPL keeps, as a long session's output adds up.
+- Jumping into a jar on Linux. The location is right, but in CI the zip
+  plugin opened an empty buffer for it.
 - Trying it for real with clojure-lsp, tree-sitter highlighting in the
   REPL, and the popular completion plugins.
 

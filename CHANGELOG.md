@@ -11,8 +11,13 @@
 - [#1](https://github.com/bbatsov/cider.nvim/pull/1): Work next to other language servers (e.g. clojure-lsp): docs, definitions and signature help come from the REPL and from the other server only when the REPL has nothing, and completion comes from both without duplicates.
 - [#1](https://github.com/bbatsov/cider.nvim/pull/1): Say in the REPL that an evaluation is still running when it takes more than a moment.
 - [#1](https://github.com/bbatsov/cider.nvim/pull/1): Add `:CiderReplClear` and `<C-l>` in the REPL, which clear it.
+- [#1](https://github.com/bbatsov/cider.nvim/pull/1): Pretty-print the values in the REPL, and cut them off after 1 MB.
+- [#1](https://github.com/bbatsov/cider.nvim/pull/1): Add `:CiderLastError` (`<LocalLeader>se`), which prints the stack trace of the last error.
+- [#1](https://github.com/bbatsov/cider.nvim/pull/1): Add an operator, `<LocalLeader>E`, that evaluates what a motion moves over.
+- [#1](https://github.com/bbatsov/cider.nvim/pull/1): Add `:checkhealth cider`.
 - [#1](https://github.com/bbatsov/cider.nvim/pull/1): Indent the lines of a form typed at the REPL's prompt like in a Clojure buffer.
 
 ### Changes
 
+- [#1](https://github.com/bbatsov/cider.nvim/pull/1): Show only the first 200 characters of a result next to the code.
 - [#1](https://github.com/bbatsov/cider.nvim/pull/1): Write the output to the REPL in batches, which makes programs that print a lot much faster to follow.
