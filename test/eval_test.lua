@@ -68,6 +68,9 @@ test("eval: switches the REPL to the namespace of the buffer", function()
   child.load()
   child.lua("require('cider.eval').set_repl_ns()")
   child.wait_for(child.ns .. "=> ")
+  -- The prompt says it all, so the namespace in-ns returns isn't printed.
+  local text = table.concat(child.lines(), "\n")
+  assert(not text:find("Namespace", 1, true), text)
 end)
 
 test("eval: a file that prints to stderr still loads", function()
