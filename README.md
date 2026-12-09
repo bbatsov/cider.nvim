@@ -7,6 +7,8 @@ A Clojure development environment for Neovim, in the spirit of
 and uses only the ops that come with nREPL, so there's no middleware to
 install and nothing to configure.
 
+![cider.nvim: evaluating code from a Clojure buffer, the docs of a function, and the REPL](doc/images/overview.gif)
+
 It's an early prototype that covers the basics:
 
 - a proper REPL, with a prompt, streaming output, multi-line input,

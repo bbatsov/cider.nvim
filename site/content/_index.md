@@ -10,25 +10,14 @@ installLabel: >-
   Add it to your `init.lua`, on Neovim 0.12
 install: 'vim.pack.add({ "https://github.com/bbatsov/cider.nvim" })'
 hero:
-  title: cider-repl://localhost:7888
-  screen: |-
-    <span class="dim">;; Connected to nrepl://localhost:7888
-    ;; clojure 1.12.5, nrepl 1.3.1, java 21.0.5</span>
-    <span class="prompt">user=&gt;</span> (defn greet [name]
-             (str "Hello, " name "!"))
-    #'user/greet
-    <span class="prompt">user=&gt;</span> (greet "Neovim")
-    "Hello, Neovim!"
-    <span class="prompt">user=&gt;</span> (run! println (range 3))
-    <span class="out">0
-    1
-    2</span>
-    nil
-    <span class="prompt">user=&gt;</span> <span class="out">&#9608;</span>
+  cast: overview
+  poster: end
   caption: >-
-    The REPL is a regular buffer with a prompt at the bottom. Enter starts a
-    new line until the form is complete, and output streams in above the
-    prompt while you type.
+    Loading a file and evaluating the forms in its `(comment ...)`, with the
+    results next to the code and the output in the REPL. Then the docs of a
+    function with `K`, and a new function typed at the REPL, where Enter
+    starts a new line until the form is complete and completion comes from
+    the running program.
 
 steps:
   - >-
