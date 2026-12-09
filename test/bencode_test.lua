@@ -25,3 +25,13 @@ test("bencode: keeps an incomplete message for the next chunk", function()
     eq({ { value = "42", id = "7" }, { out = "hello\n" } }, vim.list_extend(msgs, more))
   end
 end)
+
+test("bencode: says how much of a cut off string is missing", function()
+  local whole = bencode.encode({ value = ("x"):rep(100), id = "1" })
+  local msgs, rest, need = bencode.decode_all(whole .. whole:sub(1, 30))
+  eq(1, #msgs)
+  eq(whole:sub(1, 30), rest)
+  -- The string ends a few bytes before the message does.
+  assert(need > 100 and need <= #whole, need)
+  eq(nil, select(3, bencode.decode_all(whole)))
+end)

@@ -136,6 +136,15 @@ test("repl: keeps up with a program that prints a lot", function()
   eq("2500", lines[2503 + 1])
 end)
 
+test("repl: shows a value that's megabytes long", function()
+  local child = helper.nvim()
+  child.keys("(apply str (repeat 3000000 \\x))<CR>")
+  assert(vim.wait(10000, function()
+    local lines = child.lines()
+    return #lines[#lines - 1] == 3000002
+  end, 50), "the value didn't show up")
+end)
+
 -- The line above the prompt that says something is running.
 local function busy(child)
   return child.lua([[
