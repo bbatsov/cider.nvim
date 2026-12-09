@@ -18,3 +18,5 @@ command("CiderConnect", "connect", { nargs = "?", desc = "Connect to an nREPL se
 command("CiderRepl", "open_repl", { desc = "Switch to the REPL" })
 command("CiderInterrupt", "interrupt", { desc = "Interrupt the running evaluation" })
 command("CiderQuit", "quit", { desc = "Close the connection and its REPL" })
+command("CiderEvalBuffer", "buffer", { desc = "Load the current buffer" }, "cider.eval")
+command("CiderReplSetNs", "set_repl_ns", { desc = "Switch the REPL to the namespace of the current buffer" }, "cider.eval")

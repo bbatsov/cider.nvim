@@ -1,0 +1,18 @@
+if vim.g.cider_no_mappings then
+  return
+end
+
+-- Maps LHS, after the local leader, to FN of MODULE, called with ARG.
+local function map(mode, lhs, module, fn, arg, desc)
+  vim.keymap.set(mode, "<LocalLeader>" .. lhs, function()
+    require(module)[fn](arg)
+  end, { buffer = true, desc = desc })
+end
+
+map("n", "ee", "cider.eval", "form", false, "Evaluate the form at the cursor")
+map("n", "er", "cider.eval", "form", true, "Evaluate the top-level form")
+map("n", "eb", "cider.eval", "buffer", nil, "Load the buffer")
+map("x", "e", "cider.eval", "selection", nil, "Evaluate the selection")
+map("n", "ei", "cider", "interrupt", nil, "Interrupt the running evaluation")
+map("n", "z", "cider", "open_repl", nil, "Switch to the REPL")
+map("n", "sn", "cider.eval", "set_repl_ns", nil, "Switch the REPL to this namespace")
