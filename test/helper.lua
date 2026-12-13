@@ -89,11 +89,13 @@ end
 
 -- Starts a Neovim with the plugin loaded, connected to the test server and
 -- driven over RPC, so that typing goes through the real input loop.
-function M.nvim()
+-- PLUGINS are the directories of other plugins to load in it.
+function M.nvim(plugins)
   local socket = vim.fn.tempname()
+  local rtp = table.concat(vim.list_extend({ M.root }, plugins or {}), ",")
   local job = vim.fn.jobstart(
-    { vim.v.progpath, "--headless", "--clean", "--listen", socket, "--cmd", "set rtp^=" .. M.root },
-    { env = { XDG_STATE_HOME = vim.fn.tempname() } }
+    { vim.v.progpath, "--headless", "--clean", "--listen", socket, "--cmd", "set rtp^=" .. rtp },
+    { env = { XDG_STATE_HOME = vim.fn.tempname(), XDG_DATA_HOME = vim.fn.tempname() } }
   )
   assert(vim.wait(5000, function()
     return vim.uv.fs_stat(socket) ~= nil
@@ -171,15 +173,16 @@ local source = [[
 local count = 0
 
 -- Opens a source file in a child Neovim connected to the test server. The
--- tests share the server, so each gets a namespace of its own.
-function M.source_buffer()
+-- tests share the server, so each gets a namespace of its own. PLUGINS
+-- are as for M.nvim().
+function M.source_buffer(plugins)
   count = count + 1
   local ns = "demo.core" .. count
   local dir = vim.fn.tempname()
   vim.fn.mkdir(dir .. "/demo", "p")
   local file = ("%s/demo/core%d.clj"):format(dir, count)
   vim.fn.writefile(vim.split(source:format(ns), "\n"), file)
-  local child = M.nvim()
+  local child = M.nvim(plugins)
   child.ns = ns
   child.lua("vim.cmd.stopinsert() vim.cmd('wincmd p') vim.cmd.edit(...)", file)
 

@@ -115,8 +115,25 @@ This means the usual LSP keys and commands work (see |lsp-defaults|):
     |CTRL-]|            jump to the definition of a symbol
     |i_CTRL-S|          show the arglists of the function being called
 
-Completion plugins that use LSP pick it up as one more source. Definitions
-in the jars of your dependencies are opened with the |zip| plugin.
+Completion plugins that use LSP pick it up as one more source. In the REPL,
+which is a prompt buffer, they need a bit of help. blink.cmp completes
+there as it is, but adds "()" after a function unless told not to: >lua
+
+    require("blink.cmp").setup({
+      completion = {
+        accept = { auto_brackets = { blocked_filetypes = { "cider-repl" } } },
+      },
+    })
+<
+nvim-cmp doesn't complete in prompt buffers by default: >lua
+
+    require("cmp").setup.filetype("cider-repl", { enabled = true })
+<
+<CR> in the REPL submits the form, so accept a candidate with another key
+there (e.g. <C-y>).
+
+Definitions in the jars of your dependencies are opened with the |zip|
+plugin.
 
 A namespace that isn't loaded yet doesn't exist in the REPL. Until it is,
 symbols are looked up in the `user` namespace.
