@@ -45,6 +45,24 @@ jobs:
           cli: latest
       - run: make test-jvm
 
+  # Next to what people use it with: clojure-lsp and the completion plugins.
+  # Without them the tests for those are skipped.
+  test-with-others:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Neovim
+        run: |
+          curl -fsSL "https://github.com/neovim/neovim/releases/download/stable/nvim-linux-x86_64.tar.gz" | sudo tar xz -C /opt
+          echo /opt/nvim-linux-x86_64/bin >> "$GITHUB_PATH"
+      - name: Install babashka
+        run: curl -fsSL https://raw.githubusercontent.com/babashka/babashka/master/install | sudo bash
+      - uses: clojure-lsp/setup-clojure-lsp@v1
+        with:
+          clojure-lsp-version: 2026.10.15-11.42.38
+      - run: make deps
+      - run: make test
+
   test-macos:
     runs-on: macos-latest
     steps:

@@ -39,6 +39,12 @@ Insert mode.
 Clojure CLI), plus the ones for what babashka doesn't do, which are inside
 `if helper.jvm`. Run it after changing anything about stdin or definitions.
 
+The tests with a real clojure-lsp (`test/clojure_lsp_test.lua`) run when
+it's installed, and those with blink.cmp and nvim-cmp
+(`test/completion_plugins_test.lua`) after `make deps` has fetched them
+into `.deps`. Otherwise they're skipped, and say so. Run them after
+changing anything in `lua/cider/lsp.lua`.
+
 The tests share one server, so namespaces outlive a test.
 `helper.source_buffer()` gives each test a namespace of its own.
 
@@ -83,5 +89,8 @@ shows, and look at a few frames of the result.
 - Neovim keeps the cursor's column when it jumps to a line, so the cursor
   is often in the indentation of a form and not on it. Evaluation treats
   that as being on the line's first character.
+- Keys sent to a child Neovim all at once are read in one go, and
+  `TextChangedI` doesn't fire for each of them. nvim-cmp goes by that
+  event, so the tests for it type a key at a time.
 - An in-process LSP server has to call `dispatchers.on_exit` when it gets
   the `exit` notification, or the client never goes away.
