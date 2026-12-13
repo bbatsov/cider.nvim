@@ -36,6 +36,9 @@ local jvm_deps = '{:deps {nrepl/nrepl {:mvn/version "1.3.1"}}}'
 
 -- Starts an nREPL server, shared by all tests, and returns its port.
 function M.server()
+  -- It's started once. When that failed, trying again for every test
+  -- only takes long.
+  assert(not M.server_error, M.server_error)
   if not M.port then
     local port = free_port()
     local command = { "bb", "nrepl-server", tostring(port) }
@@ -46,10 +49,22 @@ function M.server()
     -- file here.
     local dir = vim.fn.tempname()
     vim.fn.mkdir(dir, "p")
-    M.server_process = vim.system(command, { cwd = dir })
-    assert(vim.wait(120000, function()
-      return listening(port)
-    end, 100), "the nREPL server didn't start")
+    local output = {}
+    local function collect(_, data)
+      output[#output + 1] = data
+    end
+    local exited = false
+    M.server_process = vim.system(command, { cwd = dir, stdout = collect, stderr = collect }, function()
+      exited = true
+    end)
+    local started = vim.wait(120000, function()
+      return exited or listening(port)
+    end, 100)
+    if exited or not started then
+      M.stop_server()
+      M.server_error = ("the nREPL server (%s) didn't start:\n%s"):format(command[1], table.concat(output))
+      error(M.server_error)
+    end
     M.port = port
   end
   return M.port
