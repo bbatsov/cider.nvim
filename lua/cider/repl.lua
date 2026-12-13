@@ -441,6 +441,9 @@ function M.new(conn)
   vim.bo[buf].bufhidden = "hide"
   vim.bo[buf].swapfile = false
   vim.bo[buf].filetype = "cider-repl"
+  -- Completion plugins leave prompt buffers alone. This is how blink.cmp
+  -- is told that this one wants it.
+  vim.b[buf].completion = true
   if not pcall(vim.treesitter.start, buf, "clojure") then
     vim.bo[buf].syntax = "clojure"
   end

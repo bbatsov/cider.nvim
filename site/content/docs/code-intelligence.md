@@ -21,6 +21,34 @@ Candidates come with their type and their namespace. Aliases work, so
 `str/jo` completes to `str/join` when the namespace has `clojure.string`
 as `str`.
 
+### Completion plugins
+
+In Clojure buffers [blink.cmp](https://github.com/saghen/blink.cmp) and
+[nvim-cmp](https://github.com/hrsh7th/nvim-cmp) (with
+[cmp-nvim-lsp](https://github.com/hrsh7th/cmp-nvim-lsp)) need nothing
+extra. The REPL is a prompt buffer, though, and both leave those alone by
+default.
+
+blink.cmp completes in the REPL as it is. It adds `()` after a function
+there, as it doesn't know that the REPL is for Clojure, so turn that off:
+
+```lua
+require("blink.cmp").setup({
+  completion = {
+    accept = { auto_brackets = { blocked_filetypes = { "cider-repl" } } },
+  },
+})
+```
+
+nvim-cmp has to be told to complete in the REPL:
+
+```lua
+require("cmp").setup.filetype("cider-repl", { enabled = true })
+```
+
+`<CR>` in the REPL is cider.nvim's (it submits the form), so accept a
+candidate with another key there, e.g. `C-y`.
+
 ## Documentation
 
 `K` shows the arglists and the docstring of the symbol at the cursor:

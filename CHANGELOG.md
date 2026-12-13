@@ -16,6 +16,7 @@
 - [#1](https://github.com/bbatsov/cider.nvim/pull/1): Add an operator, `<LocalLeader>E`, that evaluates what a motion moves over.
 - [#1](https://github.com/bbatsov/cider.nvim/pull/1): Add `:checkhealth cider`.
 - [#1](https://github.com/bbatsov/cider.nvim/pull/1): Indent the lines of a form typed at the REPL's prompt like in a Clojure buffer.
+- [#2](https://github.com/bbatsov/cider.nvim/pull/2): Complete in the REPL with blink.cmp, which leaves prompt buffers alone unless they ask for it.
 
 ### Changes
 
