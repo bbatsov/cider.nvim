@@ -11,21 +11,28 @@ what's below keeps to it, as nREPL and Clojure itself (`clojure.repl`,
 
 ## 0.1: a first release
 
-What's there, made solid.
-
-- A limit on how much the REPL keeps, as a long session's output adds up.
-- Jumping into a jar on Linux. The location is right, but in CI the zip
-  plugin opened an empty buffer for it.
-- Trying it for real with clojure-lsp, tree-sitter highlighting in the
-  REPL, and the popular completion plugins.
-
-## 0.2: the things you reach for every day
+What's there made solid, plus the things you reach for every day.
 
 - Starting the server from Neovim (CIDER's jack-in), for Clojure CLI,
   Leiningen and babashka projects.
 - Running tests: the test at the cursor, a namespace, the whole project,
-  with `clojure.test` and the failures in the quickfix list.
-- Macroexpansion, `apropos` and `source`, all with a plain eval.
+  with the failures in the quickfix list.
+- Macroexpansion.
+- A limit on how much the REPL keeps, as a long session's output adds up.
+- Jumping into a jar on Linux. The location is right, but in CI the zip
+  plugin opened an empty buffer for it.
+- Trying tree-sitter highlighting in the REPL for real.
+
+Tests and macroexpansion are where
+[cider-nrepl](https://github.com/clojure-emacs/cider-nrepl) does a much
+better job than anything we can evaluate ourselves. The plan is to use its
+ops when the server has them, and to fall back to a plain eval
+(`clojure.test`, `macroexpand`) when it doesn't, so that the rule above
+still holds. Jack-in can add cider-nrepl to the server it starts.
+
+## 0.2: more of the same
+
+- `apropos` and `source`, with a plain eval.
 - Evaluating into a comment, and sending a form to the REPL's prompt.
 - Namespaces: reloading one, and the list of what's loaded.
 - An interrupt that says what it interrupted, and a timeout for
@@ -42,10 +49,8 @@ What's there, made solid.
 
 ## Later, maybe
 
-Optional features on top of
-[cider-nrepl](https://github.com/clojure-emacs/cider-nrepl), when it's
-there: the inspector, the debugger, richer stack traces, the test runner
-with its diffs, tracing, find references. These are what make CIDER what
+More on top of cider-nrepl, when it's there: the inspector, the debugger,
+richer stack traces, tracing, find references. These are what make CIDER what
 it is, and each of them is a lot of UI. Whether they come depends mostly on
 how much interest there is in the project.
 
