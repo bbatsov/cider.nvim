@@ -54,7 +54,9 @@ function M.server()
       output[#output + 1] = data
     end
     local exited = false
-    M.server_process = vim.system(command, { cwd = dir, stdout = collect, stderr = collect }, function()
+    -- In a process group of its own, which is how to stop the JVM that
+    -- the clojure script starts along with the script.
+    M.server_process = vim.system(command, { cwd = dir, detach = true, stdout = collect, stderr = collect }, function()
       exited = true
     end)
     local started = vim.wait(120000, function()
@@ -82,7 +84,7 @@ function M.stop_children()
 end
 
 function M.stop_server()
-  if M.server_process then
+  if M.server_process and not pcall(vim.uv.kill, -M.server_process.pid, "sigterm") then
     M.server_process:kill("sigterm")
   end
 end
