@@ -1,9 +1,9 @@
 # Roadmap
 
-cider.nvim covers the basics today: a REPL, evaluation, completion,
-documentation and definitions, all with the ops that come with nREPL. This
-is where it's likely to go from here. It's a plan and not a promise, and
-it'll change with what people ask for.
+cider.nvim covers the basics today: starting a server, a REPL, evaluation,
+completion, documentation and definitions, all with the ops that come with
+nREPL. This is where it's likely to go from here. It's a plan and not a
+promise, and it'll change with what people ask for.
 
 The rule so far is that everything works with a plain nREPL server. Much of
 what's below keeps to it, as nREPL and Clojure itself (`clojure.repl`,
@@ -13,8 +13,6 @@ what's below keeps to it, as nREPL and Clojure itself (`clojure.repl`,
 
 What's there made solid, plus the things you reach for every day.
 
-- Starting the server from Neovim (CIDER's jack-in), for Clojure CLI,
-  Leiningen and babashka projects.
 - Running tests: the test at the cursor, a namespace, the whole project,
   with the failures in the quickfix list.
 - Macroexpansion.
@@ -28,7 +26,7 @@ Tests and macroexpansion are where
 better job than anything we can evaluate ourselves. The plan is to use its
 ops when the server has them, and to fall back to a plain eval
 (`clojure.test`, `macroexpand`) when it doesn't, so that the rule above
-still holds. Jack-in can add cider-nrepl to the server it starts.
+still holds. `:CiderJackIn` can add cider-nrepl to the server it starts.
 
 ## 0.2: more of the same
 

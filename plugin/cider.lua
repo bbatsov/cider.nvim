@@ -15,10 +15,29 @@ local function command(name, fn, opts, module)
 end
 
 command("CiderConnect", "connect", { nargs = "?", desc = "Connect to an nREPL server ([host:]port)" })
+command("CiderJackIn", "jack_in", {
+  nargs = "?",
+  desc = "Start an nREPL server for the project and connect to it",
+  complete = function(lead)
+    return vim.tbl_filter(function(name)
+      return vim.startswith(name, lead)
+    end, require("cider.jack_in").tool_names())
+  end,
+})
 command("CiderRepl", "open_repl", { desc = "Switch to the REPL" })
 command("CiderReplClear", "clear_repl", { desc = "Clear the REPL" })
 command("CiderLastError", "last_error", { desc = "Print the stack trace of the last error in the REPL" })
 command("CiderInterrupt", "interrupt", { desc = "Interrupt the running evaluation" })
-command("CiderQuit", "quit", { desc = "Close the connection and its REPL" })
+command("CiderQuit", "quit", { desc = "Close the connection and its REPL, and stop a server that :CiderJackIn started" })
+
+-- A server that was started from here doesn't outlive Neovim.
+vim.api.nvim_create_autocmd("VimLeavePre", {
+  group = vim.api.nvim_create_augroup("cider", { clear = true }),
+  callback = function()
+    if package.loaded["cider.jack_in"] then
+      require("cider.jack_in").stop()
+    end
+  end,
+})
 command("CiderEvalBuffer", "buffer", { desc = "Load the current buffer" }, "cider.eval")
 command("CiderReplSetNs", "set_repl_ns", { desc = "Switch the REPL to the namespace of the current buffer" }, "cider.eval")

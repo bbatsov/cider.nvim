@@ -17,6 +17,7 @@
 - [#1](https://github.com/bbatsov/cider.nvim/pull/1): Add `:checkhealth cider`.
 - [#1](https://github.com/bbatsov/cider.nvim/pull/1): Indent the lines of a form typed at the REPL's prompt like in a Clojure buffer.
 - [#2](https://github.com/bbatsov/cider.nvim/pull/2): Complete in the REPL with blink.cmp, which leaves prompt buffers alone unless they ask for it.
+- [#3](https://github.com/bbatsov/cider.nvim/pull/3): Add `:CiderJackIn`, which starts an nREPL server for the project (with the Clojure CLI, Leiningen or babashka) and connects to it.
 
 ### Changes
 
