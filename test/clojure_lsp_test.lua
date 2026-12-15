@@ -101,11 +101,15 @@ end)
 test("clojure-lsp: it finds the locals, which the REPL doesn't know", function()
   local child = setup()
   child.load()
-  -- The name in (str "Hello, " name).
-  child.at('"Hello, " name', 10)
+  -- A local with the name of a var (the name in greet, say) is that var
+  -- for the REPL, so this one has a name of its own.
+  child.lua("vim.api.nvim_buf_set_lines(0, -1, -1, false, { '(defn shout [phrase]', '  (str phrase \\'!\\'))' })")
+  -- clojure-lsp reads the change a moment later.
+  child.lua("vim.wait(300)")
+  child.at("(str phrase", 6)
   local location = child.request("textDocument/definition")[1]
   -- The parameter, with its position in bytes like the rest of ours.
-  eq({ line = 5, character = 3 }, location.range.start)
+  eq({ line = 13, character = 13 }, location.range.start)
 end)
 
 test("clojure-lsp: completion has what either of them knows, once", function()
