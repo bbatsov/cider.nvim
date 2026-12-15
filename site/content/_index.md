@@ -24,11 +24,11 @@ steps:
     Install the plugin with the line at the top of this page, or with [your
     plugin manager](docs/installation/). There's nothing to configure.
   - >-
-    Start an nREPL server in your project: `lein repl`, `clj -M:nrepl` or
-    `bb nrepl-server` will do.
+    Open a file of your project and run `:CiderJackIn`. It starts an nREPL
+    server with the Clojure CLI, Leiningen or babashka, and opens the REPL.
   - >-
-    Open a file of the project and run `:CiderConnect`. It finds the port in
-    the project's `.nrepl-port` and opens the REPL.
+    Got a server running already? `:CiderConnect` finds its port in the
+    project's `.nrepl-port`.
   - >-
     Load the file with `<LocalLeader>eb`, then evaluate forms with
     `<LocalLeader>ee` and look things up with `K`.

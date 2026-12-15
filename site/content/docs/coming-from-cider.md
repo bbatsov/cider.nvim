@@ -12,6 +12,7 @@ evaluating code from source buffers. The keys are Vim's, though.
 
 | CIDER                                         | cider.nvim                          |
 |-----------------------------------------------|-------------------------------------|
+| `cider-jack-in`                               | `:CiderJackIn`                      |
 | `cider-connect`                               | `:CiderConnect`                     |
 | `cider-quit`                                  | `:CiderQuit`                        |
 | `cider-eval-last-sexp` (`C-x C-e`)            | `<LocalLeader>ee`, the form at the cursor |
@@ -54,5 +55,5 @@ Everything that needs cider-nrepl: the debugger, the inspector, the test
 runner, stack trace buffers, macroexpansion, tracing, the namespace browser
 and the rest. Some of these may come later as optional features.
 
-Also missing for now: jack-in, ClojureScript, more than
-one connection, and evaluating to a comment or to the REPL's prompt.
+Also missing for now: ClojureScript, more than one connection, and
+evaluating to a comment or to the REPL's prompt.

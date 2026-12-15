@@ -84,8 +84,8 @@ function M.stop_children()
 end
 
 function M.stop_server()
-  if M.server_process and not pcall(vim.uv.kill, -M.server_process.pid, "sigterm") then
-    M.server_process:kill("sigterm")
+  if M.server_process then
+    require("cider.jack_in").kill(M.server_process)
   end
 end
 

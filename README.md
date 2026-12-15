@@ -38,14 +38,15 @@ With lazy.nvim:
 
 ## A taste of it
 
-Start an nREPL server in your project (`lein repl`, `clj -M:nrepl`,
-`bb nrepl-server`), open one of its files and connect:
+Open a file of your project and start a REPL for it:
 
 ```vim
-:CiderConnect
+:CiderJackIn
 ```
 
-That opens the REPL. In a Clojure buffer:
+That starts an nREPL server (with the Clojure CLI, Leiningen or babashka,
+whichever the project uses) and opens the REPL. `:CiderConnect` connects
+to a server that's already running. In a Clojure buffer:
 
 | Key               | What it does                                  |
 |-------------------|-----------------------------------------------|

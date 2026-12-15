@@ -14,6 +14,8 @@ with nREPL (`eval`, `load-file`, `interrupt`, `stdin`, `lookup`,
   tells whether the REPL's input is complete, and reads the `ns` form.
   There's no tree-sitter in the logic, on purpose: the Clojure parser
   doesn't come with Neovim.
+- `lua/cider/jack_in.lua`: starts the nREPL server of a project and
+  connects to it.
 - `lua/cider/repl.lua`: the REPL, a prompt buffer.
 - `lua/cider/eval.lua`: evaluation from source buffers.
 - `lua/cider/lsp.lua`: a language server that runs inside Neovim and answers

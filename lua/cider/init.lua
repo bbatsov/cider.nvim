@@ -45,7 +45,22 @@ function M.connect(target)
       return vim.notify("cider: no port given and no .nrepl-port file found", vim.log.levels.ERROR)
     end
   end
-  M.quit()
+  -- The server that :CiderJackIn started isn't needed anymore, unless
+  -- it's the one to connect to: its .nrepl-port is found like any other.
+  local jack_in = require("cider.jack_in")
+  if not jack_in.serves(port) then
+    jack_in.stop()
+  end
+  M.connect_to(host, port)
+end
+
+local disconnect
+
+-- Connects to the nREPL server at HOST and PORT and opens its REPL, in
+-- place of the connection that's there. FAILED, if given, is called when
+-- it can't connect.
+function M.connect_to(host, port, failed)
+  disconnect()
   local mine = generation
   local this
   nrepl.connect({
@@ -53,6 +68,9 @@ function M.connect(target)
     port = port,
     on_connect = function(conn, err)
       if not conn then
+        if failed then
+          failed()
+        end
         return vim.notify(("cider: can't connect to %s:%d: %s"):format(host, port, err), vim.log.levels.ERROR)
       end
       if mine ~= generation then
@@ -98,7 +116,7 @@ function M.connected_repl()
   if M.conn and M.repl then
     return M.repl
   end
-  vim.notify("cider: not connected, use :CiderConnect", vim.log.levels.WARN)
+  vim.notify("cider: not connected, use :CiderJackIn or :CiderConnect", vim.log.levels.WARN)
 end
 
 -- The namespace BUF is about: the one its file declares, the REPL's for
@@ -134,7 +152,7 @@ M.interrupt = on_repl("interrupt")
 M.last_error = on_repl("last_error")
 M.clear_repl = on_repl("clear")
 
-function M.quit()
+function disconnect()
   generation = generation + 1
   require("cider.lsp").stop()
   if M.conn then
@@ -146,6 +164,17 @@ function M.quit()
   if old then
     pcall(vim.api.nvim_buf_delete, old.buf, { force = true })
   end
+end
+
+-- Closes the connection and its REPL, and stops the server if it was
+-- started with :CiderJackIn.
+function M.quit()
+  disconnect()
+  require("cider.jack_in").stop()
+end
+
+function M.jack_in(tool)
+  require("cider.jack_in").jack_in(tool)
 end
 
 return M

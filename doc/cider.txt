@@ -26,14 +26,30 @@ cider.nvim is a Clojure development environment in the spirit of CIDER
 only the ops built into nREPL, so there's no middleware to install: any
 recent nREPL server will do, babashka's included.
 
-There's nothing to set up. Connect to a server with |:CiderConnect| and you
-get a REPL, evaluation from your source buffers, completion, documentation
+There's nothing to set up. Start a server for your project with
+|:CiderJackIn|, or connect to one with |:CiderConnect|, and you get a REPL, evaluation from your source buffers, completion, documentation
 and jumping to definitions.
 
 ==============================================================================
 CONNECTING                                                  *cider-connecting*
 
-Start an nREPL server in your project first, for instance with one of: >sh
+|:CiderJackIn| starts an nREPL server for the project of the current buffer
+and connects to it. What it starts depends on what's in the project:
+
+    deps.edn        nREPL, with the Clojure CLI
+    project.clj     nREPL, with Leiningen
+    bb.edn          babashka's own nREPL server
+
+A project with more than one of these gets you a question, unless you say
+which one you want (`:CiderJackIn babashka`). nREPL doesn't have to be
+among the project's dependencies, as it's added to the command that starts
+the server. The server is stopped by |:CiderQuit|, by connecting to another
+one and by leaving Neovim. It hasn't been tried on Windows yet.
+
+                                                 *g:cider_clojure_cli_aliases*
+The aliases to start the Clojure CLI with, e.g. ":dev:test".
+
+You can also start the server yourself, for instance with one of: >sh
 
     lein repl
     clj -M:nrepl
@@ -44,7 +60,7 @@ port from the .nrepl-port file the server leaves in the project, looking in
 the current directory and the ones above it.
 
 There's one connection at a time, with a single nREPL session. Connecting
-again closes the connection you had.
+or jacking in again closes the connection you had.
 
 ==============================================================================
 THE REPL                                                          *cider-repl*
@@ -163,6 +179,11 @@ COMMANDS                                                      *cider-commands*
     Connect to an nREPL server and open its REPL. The host is localhost
     unless given. Without an argument the port comes from .nrepl-port.
 
+:CiderJackIn [tool]                                             *:CiderJackIn*
+    Start an nREPL server for the project of the current buffer and connect
+    to it. [tool] is one of clojure-cli, lein and babashka. It's needed
+    only when the project doesn't say which one it's for.
+
 :CiderRepl                                                        *:CiderRepl*
     Switch to the REPL, opening its window if needed.
 
@@ -183,7 +204,8 @@ COMMANDS                                                      *cider-commands*
     Interrupt the running evaluation.
 
 :CiderQuit                                                        *:CiderQuit*
-    Close the connection and delete its REPL.
+    Close the connection and delete its REPL. A server that |:CiderJackIn|
+    started is stopped.
 
 ==============================================================================
 MAPPINGS                                                      *cider-mappings*
@@ -235,6 +257,9 @@ LUA API                                                            *cider-api*
 
 require("cider").connect({target})                           *cider.connect()*
     What |:CiderConnect| does. {target} is "port" or "host:port".
+
+require("cider").jack_in({tool})                             *cider.jack_in()*
+    What |:CiderJackIn| does.
 
 require("cider").open_repl()                               *cider.open_repl()*
 require("cider").interrupt()                               *cider.interrupt()*
