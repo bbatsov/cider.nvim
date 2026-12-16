@@ -11,6 +11,7 @@ CONTENTS                                                      *cider-contents*
     Connecting .............................. |cider-connecting|
     The REPL ................................ |cider-repl|
     Evaluating code ......................... |cider-eval|
+    Macroexpansion .......................... |cider-macroexpansion|
     Completion, docs and definitions ........ |cider-lsp|
     Commands ................................ |cider-commands|
     Mappings ................................ |cider-mappings|
@@ -22,9 +23,10 @@ CONTENTS                                                      *cider-contents*
 INTRODUCTION                                              *cider-introduction*
 
 cider.nvim is a Clojure development environment in the spirit of CIDER
-(https://cider.mx). It talks to an nREPL server (https://nrepl.org) and uses
-only the ops built into nREPL, so there's no middleware to install: any
-recent nREPL server will do, babashka's included.
+(https://cider.mx). It talks to an nREPL server (https://nrepl.org) and
+needs only the ops built into nREPL, so there's no middleware to install:
+any recent nREPL server will do, babashka's included. When the server has
+cider-nrepl, a few things use its ops and are better for it.
 
 There's nothing to set up. Start a server for your project with
 |:CiderJackIn|, or connect to one with |:CiderConnect|, and you get a REPL, evaluation from your source buffers, completion, documentation
@@ -122,6 +124,22 @@ Forms right inside a top-level `(comment ...)` count as top-level: >clojure
       (/ 1 0))         ; just the form the cursor is in
 <
 ==============================================================================
+MACROEXPANSION                                          *cider-macroexpansion*
+
+|:CiderMacroexpand| expands the form at the cursor once and shows the result
+in a window at the bottom. |:CiderMacroexpandAll| expands it all the way,
+the forms inside it included.
+
+The expansion is in a Clojure buffer, so everything works there too. To
+expand some more, put the cursor on a form in it and expand again: the
+expansion takes the form's place, and `u` brings the form back. `q` closes
+the window.
+
+With cider-nrepl in the server symbols are written the way your namespace
+would write them (`str/join`, `when`). Without it the JVM writes them in
+full, as `clojure.string/join` and `clojure.core/when`.
+
+==============================================================================
 COMPLETION, DOCS AND DEFINITIONS                                   *cider-lsp*
 
 While connected, cider.nvim runs a small language server inside Neovim. It
@@ -205,6 +223,12 @@ COMMANDS                                                      *cider-commands*
     Print the stack trace of the last error in the REPL. That's what
     `(clojure.repl/pst *e)` does.
 
+:CiderMacroexpand                                          *:CiderMacroexpand*
+    Expand the form at the cursor once. See |cider-macroexpansion|.
+
+:CiderMacroexpandAll                                    *:CiderMacroexpandAll*
+    Expand the form at the cursor all the way.
+
 :CiderInterrupt                                              *:CiderInterrupt*
     Interrupt the running evaluation.
 
@@ -224,6 +248,8 @@ Clojure buffers get these buffer-local mappings:
                     or `<LocalLeader>Eip`.
 <LocalLeader>eb     Load the buffer.
 <LocalLeader>ei     Interrupt the running evaluation.
+<LocalLeader>mm     Expand the form at the cursor once.
+<LocalLeader>ma     Expand the form at the cursor all the way.
 <LocalLeader>se     Print the stack trace of the last error.
 <LocalLeader>sn     Switch the REPL to the namespace of the buffer.
 <LocalLeader>z      Switch to the REPL.

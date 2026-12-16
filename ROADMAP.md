@@ -1,9 +1,9 @@
 # Roadmap
 
 cider.nvim covers the basics today: starting a server, a REPL, evaluation,
-completion, documentation and definitions, all with the ops that come with
-nREPL. This is where it's likely to go from here. It's a plan and not a
-promise, and it'll change with what people ask for.
+macroexpansion, completion, documentation and definitions, all with the
+ops that come with nREPL. This is where it's likely to go from here. It's a
+plan and not a promise, and it'll change with what people ask for.
 
 The rule so far is that everything works with a plain nREPL server. Much of
 what's below keeps to it, as nREPL and Clojure itself (`clojure.repl`,
@@ -15,18 +15,20 @@ What's there made solid, plus the things you reach for every day.
 
 - Running tests: the test at the cursor, a namespace, the whole project,
   with the failures in the quickfix list.
-- Macroexpansion.
+- Evaluations that wait their turn. One that's sent while its namespace
+  is still being loaded fails today, as nREPL looks for the namespace when
+  the request arrives.
 - A limit on how much the REPL keeps, as a long session's output adds up.
 - Jumping into a jar on Linux. The location is right, but in CI the zip
   plugin opened an empty buffer for it.
 - Trying tree-sitter highlighting in the REPL for real.
 
-Tests and macroexpansion are where
+Running tests is where
 [cider-nrepl](https://github.com/clojure-emacs/cider-nrepl) does a much
-better job than anything we can evaluate ourselves. The plan is to use its
-ops when the server has them, and to fall back to a plain eval
-(`clojure.test`, `macroexpand`) when it doesn't, so that the rule above
-still holds. `:CiderJackIn` can add cider-nrepl to the server it starts.
+better job than anything we can evaluate ourselves. The plan is the one
+macroexpansion follows: use its ops when the server has them, and fall back
+to a plain eval (`clojure.test`) when it doesn't, so that the rule above
+still holds. `:CiderJackIn` adds cider-nrepl to the servers it starts.
 
 ## 0.2: more of the same
 

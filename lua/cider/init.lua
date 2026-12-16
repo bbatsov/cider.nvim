@@ -120,10 +120,14 @@ function M.connected_repl()
 end
 
 -- The namespace BUF is about: the one its file declares, the REPL's for
--- the REPL, and user when there's none.
+-- the REPL, the one in b:cider_ns, and user when there's none.
 function M.buffer_ns(buf)
   if M.repl and M.repl.buf == buf then
     return M.repl.ns
+  end
+  -- A buffer that shows code of a namespace without being its file.
+  if vim.b[buf].cider_ns then
+    return vim.b[buf].cider_ns
   end
   -- The ns form is at the top of a file, so that's all that gets read.
   local top = vim.api.nvim_buf_get_lines(buf, 0, 500, false)

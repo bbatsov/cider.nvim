@@ -1,9 +1,11 @@
 # Working on cider.nvim
 
 A Clojure development environment for Neovim, in the spirit of CIDER. It
-needs Neovim 0.12 and has no dependencies. It uses only the ops that come
+needs Neovim 0.12 and has no dependencies. It needs only the ops that come
 with nREPL (`eval`, `load-file`, `interrupt`, `stdin`, `lookup`,
-`completions`), never middleware.
+`completions`). Where cider-nrepl has an op that does something better
+(macroexpansion), it's used when the server has it, with an eval as the
+fallback. Nothing may need it.
 
 ## Where things are
 
@@ -18,6 +20,7 @@ with nREPL (`eval`, `load-file`, `interrupt`, `stdin`, `lookup`,
   connects to it.
 - `lua/cider/repl.lua`: the REPL, a prompt buffer.
 - `lua/cider/eval.lua`: evaluation from source buffers.
+- `lua/cider/macroexpand.lua`: macroexpansion, in a buffer of its own.
 - `lua/cider/lsp.lua`: a language server that runs inside Neovim and answers
   from the nREPL connection. Completion, hover, signature help and
   definitions go through it, so there's no UI of our own for them.

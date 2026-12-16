@@ -30,8 +30,9 @@ vim.pack.add({ "https://github.com/bbatsov/cider.nvim" })
   uses it for highlighting, and otherwise it uses the syntax file that
   comes with Neovim.
 
-There's no middleware to add to your project. cider.nvim doesn't use
-[cider-nrepl](https://github.com/clojure-emacs/cider-nrepl).
+There's no middleware to add to your project. cider.nvim doesn't need
+[cider-nrepl](https://github.com/clojure-emacs/cider-nrepl), though it
+uses it for a few things when the server has it.
 
 ## Other Clojure plugins
 
