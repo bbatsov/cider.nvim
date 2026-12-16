@@ -49,6 +49,11 @@ one and by leaving Neovim. It hasn't been tried on Windows yet.
                                                  *g:cider_clojure_cli_aliases*
 The aliases to start the Clojure CLI with, e.g. ":dev:test".
 
+                                                  *g:cider_inject_cider_nrepl*
+The Clojure CLI and Leiningen servers get cider-nrepl too. Nothing needs
+it, but some things are better with it (see |cider-macroexpansion|). Set
+this to `false` to start them without it.
+
 You can also start the server yourself, for instance with one of: >sh
 
     lein repl

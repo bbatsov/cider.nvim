@@ -41,6 +41,10 @@ Insert mode.
 Clojure CLI), plus the ones for what babashka doesn't do, which are inside
 `if helper.jvm`. Run it after changing anything about stdin or definitions.
 
+`make test-cider` is `make test-jvm` with cider-nrepl in the server. Run
+it after changing anything that has an op of cider-nrepl's and a fallback,
+as the other two only test the fallback.
+
 The tests with a real clojure-lsp (`test/clojure_lsp_test.lua`) run when
 it's installed, and those with blink.cmp and nvim-cmp
 (`test/completion_plugins_test.lua`) after `make deps` has fetched them

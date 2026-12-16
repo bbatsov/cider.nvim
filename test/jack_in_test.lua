@@ -18,6 +18,12 @@ end)
 test("jack-in: the Clojure CLI gets the aliases asked for, and ours last", function()
   local command = jack_in.tool("clojure-cli").command
   eq("-M:cider/nrepl", command()[4])
+  assert(command()[3]:find('cider/cider-nrepl {:mvn/version "' .. jack_in.cider_nrepl_version, 1, true))
+  eq({
+    "lein", "update-in", ":dependencies", "conj", '[nrepl/nrepl "' .. jack_in.nrepl_version .. '"]', "--",
+    "update-in", ":plugins", "conj", '[cider/cider-nrepl "' .. jack_in.cider_nrepl_version .. '"]', "--",
+    "repl", ":headless",
+  }, jack_in.tool("lein").command())
   vim.g.cider_clojure_cli_aliases = ":dev:test"
   eq("-M:dev:test:cider/nrepl", command()[4])
   vim.g.cider_clojure_cli_aliases = nil
@@ -161,10 +167,18 @@ test("jack-in: needs to be told the tool where there's no project", function()
 end)
 
 if helper.jvm then
-  test("jack-in: the Clojure CLI starts the nREPL we ask for", function()
+  test("jack-in: the Clojure CLI starts the nREPL we ask for, with cider-nrepl", function()
     local child = project({ ["deps.edn"] = "{}" })
     child.lua("vim.cmd.CiderJackIn()")
     child.connected()
     child.wait_for("nrepl " .. jack_in.nrepl_version)
+    assert(child.lua("return require('cider').conn.ops['cider/macroexpand'] ~= nil"))
+  end)
+
+  test("jack-in: cider-nrepl can be left out", function()
+    local child = project({ ["deps.edn"] = "{}" })
+    child.lua("vim.g.cider_inject_cider_nrepl = false vim.cmd.CiderJackIn()")
+    child.connected()
+    eq(false, child.lua("return require('cider').conn.ops['cider/macroexpand'] ~= nil"))
   end)
 end

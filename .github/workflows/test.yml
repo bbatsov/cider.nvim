@@ -44,6 +44,8 @@ jobs:
         with:
           cli: latest
       - run: make test-jvm
+      # And once more with cider-nrepl in the server.
+      - run: make test-cider
 
   # Next to what people use it with: clojure-lsp and the completion plugins.
   # Without them the tests for those are skipped.

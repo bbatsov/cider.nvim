@@ -6,6 +6,17 @@ local M = {}
 -- babashka comes with its own.
 M.nrepl_version = "1.8.0"
 
+-- The cider-nrepl they get too, unless g:cider_inject_cider_nrepl is
+-- false. Everything works without it. With it some things work better
+-- (macroexpansion, for one), and the server isn't slower to start.
+M.cider_nrepl_version = "0.65.1"
+
+local function with_cider_nrepl()
+  local wanted = vim.g.cider_inject_cider_nrepl
+  -- 0 is how Vim script says no.
+  return wanted ~= false and wanted ~= 0
+end
+
 -- The build tools, in the order they're offered in. Each has the file
 -- that says a project is its own, and a function that returns the command
 -- that starts the server on a port of its choosing.
@@ -16,8 +27,10 @@ M.tools = {
     command = function()
       -- The alias has the last word on what gets run, whatever the
       -- aliases of the project say.
-      local deps = ('{:deps {nrepl/nrepl {:mvn/version "%s"}} :aliases {:cider/nrepl {:main-opts ["-m" "nrepl.cmdline"]}}}'):format(
-        M.nrepl_version
+      local deps = ('{:deps {nrepl/nrepl {:mvn/version "%s"}%s} :aliases {:cider/nrepl {:main-opts ["-m" "nrepl.cmdline"%s]}}}'):format(
+        M.nrepl_version,
+        with_cider_nrepl() and (' cider/cider-nrepl {:mvn/version "%s"}'):format(M.cider_nrepl_version) or "",
+        with_cider_nrepl() and ' "--middleware" "[cider.nrepl/cider-middleware]"' or ""
       )
       return { "clojure", "-Sdeps", deps, "-M" .. (vim.g.cider_clojure_cli_aliases or "") .. ":cider/nrepl" }
     end,
@@ -26,8 +39,13 @@ M.tools = {
     name = "lein",
     marker = "project.clj",
     command = function()
-      local dep = ('[nrepl/nrepl "%s"]'):format(M.nrepl_version)
-      return { "lein", "update-in", ":dependencies", "conj", dep, "--", "repl", ":headless" }
+      local command = { "lein", "update-in", ":dependencies", "conj", ('[nrepl/nrepl "%s"]'):format(M.nrepl_version), "--" }
+      if with_cider_nrepl() then
+        -- As a plugin, which adds its middleware to the server.
+        local plugin = ('[cider/cider-nrepl "%s"]'):format(M.cider_nrepl_version)
+        vim.list_extend(command, { "update-in", ":plugins", "conj", plugin, "--" })
+      end
+      return vim.list_extend(command, { "repl", ":headless" })
     end,
   },
   {
