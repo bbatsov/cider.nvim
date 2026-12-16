@@ -30,9 +30,13 @@ end
 
 -- Whether the tests talk to nREPL on the JVM (make test-jvm) and not to
 -- babashka. The two differ here and there, see AGENTS.md.
-M.jvm = vim.env.CIDER_TEST_SERVER == "jvm"
+-- With CIDER_TEST_SERVER=cider (make test-cider) it's nREPL on the JVM
+-- with cider-nrepl, which has ops of its own for some of what we do.
+M.cider = vim.env.CIDER_TEST_SERVER == "cider"
+M.jvm = M.cider or vim.env.CIDER_TEST_SERVER == "jvm"
 
 local jvm_deps = '{:deps {nrepl/nrepl {:mvn/version "1.3.1"}}}'
+local cider_deps = '{:deps {nrepl/nrepl {:mvn/version "1.8.0"} cider/cider-nrepl {:mvn/version "0.65.1"}}}'
 
 -- Starts an nREPL server, shared by all tests, and returns its port.
 function M.server()
@@ -44,6 +48,10 @@ function M.server()
     local command = { "bb", "nrepl-server", tostring(port) }
     if M.jvm then
       command = { "clojure", "-Sdeps", jvm_deps, "-M", "-m", "nrepl.cmdline", "--port", tostring(port) }
+    end
+    if M.cider then
+      command[3] = cider_deps
+      vim.list_extend(command, { "--middleware", "[cider.nrepl/cider-middleware]" })
     end
     -- In a directory of its own, so that it doesn't write a .nrepl-port
     -- file here.
