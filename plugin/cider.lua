@@ -41,5 +41,8 @@ vim.api.nvim_create_autocmd("VimLeavePre", {
 })
 command("CiderMacroexpand", "one", { desc = "Expand the form at the cursor once" }, "cider.macroexpand")
 command("CiderMacroexpandAll", "all", { desc = "Expand the form at the cursor all the way" }, "cider.macroexpand")
+command("CiderTest", "at_cursor", { desc = "Run the test at the cursor" }, "cider.test")
+command("CiderTestNs", "ns", { desc = "Run the tests of the namespace" }, "cider.test")
+command("CiderTestAll", "all", { desc = "Run all the tests" }, "cider.test")
 command("CiderEvalBuffer", "buffer", { desc = "Load the current buffer" }, "cider.eval")
 command("CiderReplSetNs", "set_repl_ns", { desc = "Switch the REPL to the namespace of the current buffer" }, "cider.eval")

@@ -21,6 +21,9 @@ Clojure buffers get these mappings:
 | `<LocalLeader>ei`  | Interrupt the running evaluation                 |
 | `<LocalLeader>mm`  | Expand the form at the cursor once               |
 | `<LocalLeader>ma`  | Expand the form at the cursor all the way        |
+| `<LocalLeader>tt`  | Run the test at the cursor                       |
+| `<LocalLeader>tn`  | Run the tests of the buffer's namespace          |
+| `<LocalLeader>ta`  | Run all the tests                                |
 | `<LocalLeader>se`  | Print the stack trace of the last error          |
 | `<LocalLeader>sn`  | Switch the REPL to the namespace of the buffer   |
 | `<LocalLeader>z`   | Switch to the REPL                               |

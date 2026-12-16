@@ -40,8 +40,9 @@ hasn't been tried on Windows yet, so start the server yourself there.
 The Clojure CLI and Leiningen servers get
 [cider-nrepl](https://github.com/clojure-emacs/cider-nrepl) as well.
 Nothing needs it, but
-[macroexpansion](../evaluation/#macroexpansion) is nicer with it. To
-start them without it:
+[macroexpansion](../evaluation/#macroexpansion) and
+[running tests](../testing/#all-the-tests) are nicer with it. To start them
+without it:
 
 ```lua
 vim.g.cider_inject_cider_nrepl = false

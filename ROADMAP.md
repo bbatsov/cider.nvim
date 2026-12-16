@@ -1,9 +1,10 @@
 # Roadmap
 
 cider.nvim covers the basics today: starting a server, a REPL, evaluation,
-macroexpansion, completion, documentation and definitions, all with the
-ops that come with nREPL. This is where it's likely to go from here. It's a
-plan and not a promise, and it'll change with what people ask for.
+macroexpansion, running tests, completion, documentation and definitions,
+all with the ops that come with nREPL. This is where it's likely to go from
+here. It's a plan and not a promise, and it'll change with what people ask
+for.
 
 The rule so far is that everything works with a plain nREPL server. Much of
 what's below keeps to it, as nREPL and Clojure itself (`clojure.repl`,
@@ -13,8 +14,6 @@ what's below keeps to it, as nREPL and Clojure itself (`clojure.repl`,
 
 What's there made solid, plus the things you reach for every day.
 
-- Running tests: the test at the cursor, a namespace, the whole project,
-  with the failures in the quickfix list.
 - Evaluations that wait their turn. One that's sent while its namespace
   is still being loaded fails today, as nREPL looks for the namespace when
   the request arrives.
@@ -23,12 +22,11 @@ What's there made solid, plus the things you reach for every day.
   plugin opened an empty buffer for it.
 - Trying tree-sitter highlighting in the REPL for real.
 
-Running tests is where
-[cider-nrepl](https://github.com/clojure-emacs/cider-nrepl) does a much
-better job than anything we can evaluate ourselves. The plan is the one
-macroexpansion follows: use its ops when the server has them, and fall back
-to a plain eval (`clojure.test`) when it doesn't, so that the rule above
-still holds. `:CiderJackIn` adds cider-nrepl to the servers it starts.
+Macroexpansion and running tests use
+[cider-nrepl](https://github.com/clojure-emacs/cider-nrepl) when the server
+has it, and a plain eval when it doesn't, so that the rule above still
+holds. That's the plan for whatever else it does better than we can.
+`:CiderJackIn` adds cider-nrepl to the servers it starts.
 
 ## 0.2: more of the same
 

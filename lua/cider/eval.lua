@@ -154,8 +154,9 @@ function M.motion(kind)
 end
 
 -- Loads the whole buffer with the load-file op, which is how a namespace
--- gets its definitions into the REPL.
-function M.buffer()
+-- gets its definitions into the REPL. DONE, if any, is called when it's
+-- over, with whether it worked.
+function M.buffer(done)
   local repl = cider.connected_repl()
   if not repl then
     return
@@ -163,6 +164,8 @@ function M.buffer()
   local buf = api.nvim_get_current_buf()
   local path = api.nvim_buf_get_name(buf)
   local name = vim.fs.basename(path)
+  -- Whoever waits for it has something of their own to say.
+  local quiet = type(done) == "function"
   local failed = false
   repl:info((";; Loading %s"):format(name))
   -- The value of a file is that of its last form, which is just noise.
@@ -177,8 +180,11 @@ function M.buffer()
     if nrepl.has_status(msg, "done") then
       if failed then
         vim.notify(("cider: loading %s failed, see the REPL"):format(name), vim.log.levels.ERROR)
-      else
+      elseif not quiet then
         vim.notify(("cider: loaded %s"):format(name))
+      end
+      if quiet then
+        done(not failed)
       end
     end
   end, { ns = true, value = true })

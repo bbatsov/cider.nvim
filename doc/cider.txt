@@ -12,6 +12,7 @@ CONTENTS                                                      *cider-contents*
     The REPL ................................ |cider-repl|
     Evaluating code ......................... |cider-eval|
     Macroexpansion .......................... |cider-macroexpansion|
+    Running tests ........................... |cider-tests|
     Completion, docs and definitions ........ |cider-lsp|
     Commands ................................ |cider-commands|
     Mappings ................................ |cider-mappings|
@@ -53,7 +54,8 @@ The aliases to start the Clojure CLI with, e.g. ":dev:test".
 
                                                   *g:cider_inject_cider_nrepl*
 The Clojure CLI and Leiningen servers get cider-nrepl too. Nothing needs
-it, but some things are better with it (see |cider-macroexpansion|). Set
+it, but some things are better with it (see |cider-macroexpansion| and
+|cider-tests|). Set
 this to `false` to start them without it.
 
 You can also start the server yourself, for instance with one of: >sh
@@ -138,6 +140,33 @@ the window.
 With cider-nrepl in the server symbols are written the way your namespace
 would write them (`str/join`, `when`). Without it the JVM writes them in
 full, as `clojure.string/join` and `clojure.core/when`.
+
+==============================================================================
+RUNNING TESTS                                                    *cider-tests*
+
+|:CiderTest| runs the `clojure.test` test at the cursor, |:CiderTestNs| the
+tests of the buffer's namespace, and |:CiderTestAll| all the tests.
+
+The first two load the buffer before they run anything, so what's tested is
+what you see, saved or not. Only that buffer gets loaded: if you changed the
+code under test, load it too. In a buffer that isn't one of tests
+|:CiderTestNs| runs the tests of the namespace named after it, e.g. those of
+`bakery.orders-test` for `bakery.orders`.
+
+You get a line that says how it went, and what failed is in three places:
+
+- The quickfix list has an entry for every failed assertion (see |:copen|
+  and |]q|).
+- The lines of the failed assertions are marked in the buffer, as
+  diagnostics (see |vim.diagnostic|). They're gone when the test passes. A
+  test that threw an exception is marked at its first line.
+- The REPL has each failure in full, with whatever the tests printed.
+
+|:CiderInterrupt| stops the tests.
+
+With cider-nrepl in the server |:CiderTestAll| loads the namespaces of the
+project first, so it works right after the REPL is started. Without it, and
+with babashka, it runs the tests of the namespaces that are loaded.
 
 ==============================================================================
 COMPLETION, DOCS AND DEFINITIONS                                   *cider-lsp*
@@ -229,6 +258,15 @@ COMMANDS                                                      *cider-commands*
 :CiderMacroexpandAll                                    *:CiderMacroexpandAll*
     Expand the form at the cursor all the way.
 
+:CiderTest                                                        *:CiderTest*
+    Run the test at the cursor. See |cider-tests|.
+
+:CiderTestNs                                                    *:CiderTestNs*
+    Run the tests of the buffer's namespace.
+
+:CiderTestAll                                                  *:CiderTestAll*
+    Run all the tests.
+
 :CiderInterrupt                                              *:CiderInterrupt*
     Interrupt the running evaluation.
 
@@ -250,6 +288,9 @@ Clojure buffers get these buffer-local mappings:
 <LocalLeader>ei     Interrupt the running evaluation.
 <LocalLeader>mm     Expand the form at the cursor once.
 <LocalLeader>ma     Expand the form at the cursor all the way.
+<LocalLeader>tt     Run the test at the cursor.
+<LocalLeader>tn     Run the tests of the buffer's namespace.
+<LocalLeader>ta     Run all the tests.
 <LocalLeader>se     Print the stack trace of the last error.
 <LocalLeader>sn     Switch the REPL to the namespace of the buffer.
 <LocalLeader>z      Switch to the REPL.

@@ -22,6 +22,8 @@
   docs: docs/evaluation/#comment-forms
 - name: Macroexpansion, a step at a time or all the way
   docs: docs/evaluation/#macroexpansion
+- name: Tests run in the REPL, with the failures in the quickfix list and next to the code
+  docs: docs/testing/
 - name: Completion from the REPL, with your completion plugin or without one
   docs: docs/code-intelligence/#completion
 - name: Arglists and docstrings with `K`
