@@ -24,6 +24,9 @@ evaluating code from source buffers. The keys are Vim's, though.
 | `cider-repl-set-ns` (`C-c M-n n`)             | `<LocalLeader>sn`                   |
 | `cider-macroexpand-1` (`C-c C-m`)             | `<LocalLeader>mm`                   |
 | `cider-macroexpand-all` (`C-c M-m`)           | `<LocalLeader>ma`                   |
+| `cider-test-run-test` (`C-c C-t t`)           | `<LocalLeader>tt`                   |
+| `cider-test-run-ns-tests` (`C-c C-t n`)       | `<LocalLeader>tn`                   |
+| `cider-test-run-project-tests` (`C-c C-t p`)  | `<LocalLeader>ta`                   |
 | `cider-doc` (`C-c C-d d`)                     | `K`                                 |
 | `cider-find-var` (`M-.`)                      | `C-]`                               |
 | `cider-pop-back` (`M-,`)                      | `C-t`                               |
@@ -45,8 +48,10 @@ evaluating code from source buffers. The keys are Vim's, though.
 - There's no "last sexp". The cursor is on a form in Vim, not after it, so
   `<LocalLeader>ee` evaluates the innermost form around the cursor.
 - cider.nvim needs only the ops that come with nREPL. `:CiderJackIn` adds
-  cider-nrepl to the server it starts, and macroexpansion uses it when it's
-  there, but everything works without it too.
+  cider-nrepl to the server it starts, and macroexpansion and the tests use
+  it when it's there, but everything works without it too.
+- There's no test report buffer. Failed tests go to the quickfix list and
+  show up next to the code as diagnostics, and the REPL has the details.
 - Completion, docs and definitions go through Neovim's LSP client, so they
   look and behave like they do for every other language you use.
 - The REPL keeps a log of what you evaluate from source buffers: the first
@@ -54,9 +59,9 @@ evaluating code from source buffers. The keys are Vim's, though.
 
 ## What isn't there
 
-Most of what needs cider-nrepl: the debugger, the inspector, the test
-runner, stack trace buffers, tracing, the namespace browser and the rest.
-Some of these may come later.
+Most of what needs cider-nrepl: the debugger, the inspector, stack trace
+buffers, tracing, the namespace browser and the rest. Some of these may
+come later.
 
 Also missing for now: ClojureScript, more than one connection, and
 evaluating to a comment or to the REPL's prompt.

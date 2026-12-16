@@ -4,7 +4,7 @@ A Clojure development environment for Neovim, in the spirit of CIDER. It
 needs Neovim 0.12 and has no dependencies. It needs only the ops that come
 with nREPL (`eval`, `load-file`, `interrupt`, `stdin`, `lookup`,
 `completions`). Where cider-nrepl has an op that does something better
-(macroexpansion), it's used when the server has it, with an eval as the
+(macroexpansion, running tests), it's used when the server has it, with an eval as the
 fallback. Nothing may need it.
 
 ## Where things are
@@ -21,6 +21,8 @@ fallback. Nothing may need it.
 - `lua/cider/repl.lua`: the REPL, a prompt buffer.
 - `lua/cider/eval.lua`: evaluation from source buffers.
 - `lua/cider/macroexpand.lua`: macroexpansion, in a buffer of its own.
+- `lua/cider/test.lua`: running tests, with the failures in the quickfix
+  list and as diagnostics.
 - `lua/cider/lsp.lua`: a language server that runs inside Neovim and answers
   from the nREPL connection. Completion, hover, signature help and
   definitions go through it, so there's no UI of our own for them.
@@ -46,7 +48,9 @@ Clojure CLI), plus the ones for what babashka doesn't do, which are inside
 
 `make test-cider` is `make test-jvm` with cider-nrepl in the server. Run
 it after changing anything that has an op of cider-nrepl's and a fallback,
-as the other two only test the fallback.
+and run `make test-jvm` for the fallback. A recent babashka has some of
+those ops as well (`cider/macroexpand`, `cider/test`), so `make test`
+doesn't say much about the fallback.
 
 The tests with a real clojure-lsp (`test/clojure_lsp_test.lua`) run when
 it's installed, and those with blink.cmp and nvim-cmp
@@ -95,6 +99,8 @@ shows, and look at a few frames of the result.
 - babashka doesn't ask for stdin (`need-input`), and reports the files of
   built-in vars as relative paths. The tests for stdin and for jumping
   into jars only run with `make test-jvm`.
+- babashka's `cider/test-all` finds no tests, as it knows of no project.
+  The tests of everything loaded are run with an eval then.
 - Neovim keeps the cursor's column when it jumps to a line, so the cursor
   is often in the indentation of a form and not on it. Evaluation treats
   that as being on the line's first character.

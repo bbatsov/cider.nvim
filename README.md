@@ -61,6 +61,7 @@ to a server that's already running. In a Clojure buffer:
 The docs have the rest:
 [the REPL](https://bbatsov.github.io/cider.nvim/docs/repl/),
 [evaluation](https://bbatsov.github.io/cider.nvim/docs/evaluation/),
+[running tests](https://bbatsov.github.io/cider.nvim/docs/testing/),
 [completion, docs and definitions](https://bbatsov.github.io/cider.nvim/docs/code-intelligence/),
 and a page for people [coming from
 CIDER](https://bbatsov.github.io/cider.nvim/docs/coming-from-cider/).
