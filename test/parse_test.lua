@@ -32,6 +32,10 @@ test("parse: the innermost form around the cursor", function()
   eq("[x]", form("(defn f [|x] (* x x))"))
   eq("(* x x)", form("(defn f [x] |(* x x))"))
   eq("#{1 2}", form("(conj #{1 |2} 3)"))
+  eq("@(future 1)", form("(inc @(future |1))"))
+  -- An unquote isn't part of the form, and the @ after one isn't a deref.
+  eq("(rest body)", form("`(do ~@(rest |body))"))
+  eq("(first body)", form("`(do ~(first |body))"))
   eq(nil, form("(a) | (b)"))
 end)
 
