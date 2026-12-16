@@ -15,6 +15,8 @@ end)
 test("eval: the innermost and the top-level form", function()
   local child = setup()
   child.eval_at(1, 0, true)
+  -- The namespace has to be there when the next evaluation arrives.
+  child.idle()
   child.eval_at(7, 8, false)
   eq({ 7, ' => "Hello, clojure.core$name', "CiderResult" }, { child.result()[1], child.result()[2]:sub(1, 29), child.result()[3] })
   child.eval_at(7, 8, true)
