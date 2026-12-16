@@ -21,9 +21,10 @@
 - q: Do I need cider-nrepl?
   a: >-
     No. Everything works with a plain nREPL server, and babashka's built-in
-    one is fine too. cider.nvim doesn't use
-    [cider-nrepl](https://github.com/clojure-emacs/cider-nrepl) even when
-    it's there.
+    one is fine too. When the server has
+    [cider-nrepl](https://github.com/clojure-emacs/cider-nrepl), some things
+    use it and get better (macroexpansion writes symbols with your
+    aliases, for one). `:CiderJackIn` adds it to the server it starts.
 
 - q: How is it different from Conjure?
   a: >-

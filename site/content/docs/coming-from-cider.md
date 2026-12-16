@@ -22,6 +22,8 @@ evaluating code from source buffers. The keys are Vim's, though.
 | `cider-interrupt` (`C-c C-b`)                 | `<LocalLeader>ei`, `C-c` in the REPL |
 | `cider-switch-to-repl-buffer` (`C-c C-z`)     | `<LocalLeader>z`                    |
 | `cider-repl-set-ns` (`C-c M-n n`)             | `<LocalLeader>sn`                   |
+| `cider-macroexpand-1` (`C-c C-m`)             | `<LocalLeader>mm`                   |
+| `cider-macroexpand-all` (`C-c M-m`)           | `<LocalLeader>ma`                   |
 | `cider-doc` (`C-c C-d d`)                     | `K`                                 |
 | `cider-find-var` (`M-.`)                      | `C-]`                               |
 | `cider-pop-back` (`M-,`)                      | `C-t`                               |
@@ -42,8 +44,9 @@ evaluating code from source buffers. The keys are Vim's, though.
 
 - There's no "last sexp". The cursor is on a form in Vim, not after it, so
   `<LocalLeader>ee` evaluates the innermost form around the cursor.
-- cider.nvim uses only the ops that come with nREPL. It doesn't inject
-  cider-nrepl, and doesn't use it when it's there.
+- cider.nvim needs only the ops that come with nREPL. `:CiderJackIn` adds
+  cider-nrepl to the server it starts, and macroexpansion uses it when it's
+  there, but everything works without it too.
 - Completion, docs and definitions go through Neovim's LSP client, so they
   look and behave like they do for every other language you use.
 - The REPL keeps a log of what you evaluate from source buffers: the first
@@ -51,9 +54,9 @@ evaluating code from source buffers. The keys are Vim's, though.
 
 ## What isn't there
 
-Everything that needs cider-nrepl: the debugger, the inspector, the test
-runner, stack trace buffers, macroexpansion, tracing, the namespace browser
-and the rest. Some of these may come later as optional features.
+Most of what needs cider-nrepl: the debugger, the inspector, the test
+runner, stack trace buffers, tracing, the namespace browser and the rest.
+Some of these may come later.
 
 Also missing for now: ClojureScript, more than one connection, and
 evaluating to a comment or to the REPL's prompt.

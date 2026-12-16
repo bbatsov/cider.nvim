@@ -93,9 +93,10 @@ local function eval(buf, code, row, col, end_row)
   end, { ns = true })
 end
 
--- Evaluates the form around the cursor: the innermost one, or with TOP the
--- top-level one.
-function M.form(top)
+-- The form around the cursor: the innermost one, or with TOP the
+-- top-level one. Returns its text and the 0-based rows and columns of its
+-- first and last characters, or nothing, with a note, when there's none.
+function M.form_at_cursor(top)
   local buf = api.nvim_get_current_buf()
   local text = buffer_text(buf)
   local cursor = api.nvim_win_get_cursor(0)
@@ -106,8 +107,18 @@ function M.form(top)
   if not s then
     return vim.notify("cider: no form at the cursor", vim.log.levels.WARN)
   end
-  local row, col = position(text, s)
-  eval(buf, text:sub(s, e), row, col, (position(text, e)))
+  local row, start_col = position(text, s)
+  local end_row, end_col = position(text, e)
+  return text:sub(s, e), row, start_col, end_row, end_col
+end
+
+-- Evaluates the form around the cursor: the innermost one, or with TOP the
+-- top-level one.
+function M.form(top)
+  local code, row, col, end_row = M.form_at_cursor(top)
+  if code then
+    eval(api.nvim_get_current_buf(), code, row, col, end_row)
+  end
 end
 
 -- Evaluates the text from FROM to TO, positions like those of getpos(), as

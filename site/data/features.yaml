@@ -1,5 +1,7 @@
 # The list of features on the front page. docs is where the docs have more,
 # from the site's root.
+- name: Starting the server of your project from Neovim, or connecting to one
+  docs: docs/connecting/
 - name: A REPL with a prompt, where output streams in while you type
   docs: docs/repl/
 - name: Enter submits a complete form and starts a new line in an incomplete one
@@ -18,6 +20,8 @@
   docs: docs/evaluation/#results
 - name: Forms in a `(comment ...)` evaluated one by one
   docs: docs/evaluation/#comment-forms
+- name: Macroexpansion, a step at a time or all the way
+  docs: docs/evaluation/#macroexpansion
 - name: Completion from the REPL, with your completion plugin or without one
   docs: docs/code-intelligence/#completion
 - name: Arglists and docstrings with `K`

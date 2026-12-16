@@ -18,6 +18,7 @@
 - [#1](https://github.com/bbatsov/cider.nvim/pull/1): Indent the lines of a form typed at the REPL's prompt like in a Clojure buffer.
 - [#2](https://github.com/bbatsov/cider.nvim/pull/2): Complete in the REPL with blink.cmp, which leaves prompt buffers alone unless they ask for it.
 - [#3](https://github.com/bbatsov/cider.nvim/pull/3): Add `:CiderJackIn`, which starts an nREPL server for the project (with the Clojure CLI, Leiningen or babashka) and connects to it.
+- [#4](https://github.com/bbatsov/cider.nvim/pull/4): Add `:CiderMacroexpand` (`<LocalLeader>mm`) and `:CiderMacroexpandAll` (`<LocalLeader>ma`), which show the expansion of the form at the cursor in a buffer where it can be expanded further.
 - [#4](https://github.com/bbatsov/cider.nvim/pull/4): Add cider-nrepl to the Clojure CLI and Leiningen servers that `:CiderJackIn` starts, unless `g:cider_inject_cider_nrepl` is `false`.
 
 ### Changes

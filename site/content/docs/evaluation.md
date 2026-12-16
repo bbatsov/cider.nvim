@@ -19,6 +19,8 @@ Clojure buffers get these mappings:
 | `<LocalLeader>E`   | Evaluate what a motion moves over                |
 | `<LocalLeader>eb`  | Load the buffer                                  |
 | `<LocalLeader>ei`  | Interrupt the running evaluation                 |
+| `<LocalLeader>mm`  | Expand the form at the cursor once               |
+| `<LocalLeader>ma`  | Expand the form at the cursor all the way        |
 | `<LocalLeader>se`  | Print the stack trace of the last error          |
 | `<LocalLeader>sn`  | Switch the REPL to the namespace of the buffer   |
 | `<LocalLeader>z`   | Switch to the REPL                               |
@@ -58,6 +60,25 @@ An error shows up next to the code and in the REPL, as the message of the
 exception. `<LocalLeader>se`, or `:CiderLastError`, prints the stack trace
 of the last one in the REPL. That's `(clojure.repl/pst *e)`, so you can
 type it at the prompt as well.
+
+## Macroexpansion
+
+`<LocalLeader>mm`, or `:CiderMacroexpand`, expands the form at the cursor
+once and shows the result in a window at the bottom. `<LocalLeader>ma`
+(`:CiderMacroexpandAll`) expands it all the way, the forms inside it
+included.
+
+The expansion is in a Clojure buffer of its own. To expand some more, put
+the cursor on a form in it and press `<LocalLeader>mm` again. The expansion
+takes the form's place, and `u` brings the form back. `q` closes the
+window.
+
+When the server has
+[cider-nrepl](https://github.com/clojure-emacs/cider-nrepl), symbols are
+written the way your namespace would write them (`str/join`, `when`).
+Plain nREPL on the JVM writes them in full, as `clojure.string/join` and
+`clojure.core/when`. The servers that
+[`:CiderJackIn`](../connecting/#starting-a-server) starts have it.
 
 ## Namespaces
 
