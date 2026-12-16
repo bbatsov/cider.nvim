@@ -47,8 +47,14 @@ end
 
 -- Extends the start of a form over its reader prefix, as in #{}, #?() or '().
 local function with_prefix(text, s)
+  local form = s
   while s > 1 and text:sub(s - 1, s - 1):find("[#'`@?]") do
     s = s - 1
+  end
+  -- In ~@(...) the @ isn't a deref. An unquote means nothing outside of
+  -- its syntax quote, so the form does without it.
+  if text:sub(s - 1, s - 1) == "~" then
+    return form
   end
   return s
 end
