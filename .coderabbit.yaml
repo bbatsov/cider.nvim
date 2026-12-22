@@ -1,0 +1,285 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# How CodeRabbit reviews cider.nvim's pull requests. The rules it holds a
+# change to are AGENTS.md's, and the instructions below say where each
+# part of the code tends to go wrong.
+language: en-US
+tone_instructions: >-
+  Terse and concrete. State the defect, the input that triggers it and
+  what happens. No praise, no summaries of the change, no emojis, no
+  hedging. If you are not sure something is a bug, say what would tell.
+
+reviews:
+  profile: chill
+  # The description is written by hand and stays that way.
+  high_level_summary: false
+  collapse_walkthrough: true
+  changed_files_summary: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  suggested_reviewers: false
+  in_progress_fortune: false
+  poem: false
+  review_status: false
+  auto_review:
+    enabled: true
+    drafts: false
+  # Nothing gets pushed to a branch on the reviewer's initiative.
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    simplify:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+  path_filters:
+    - "!site/casts/record.py"
+    - "!site/static/**"
+    - "!doc/images/**"
+    - "!**/*.gif"
+    - "!**/*.cast"
+  tools:
+    actionlint:
+      enabled: true
+    zizmor:
+      enabled: true
+    shellcheck:
+      enabled: true
+    gitleaks:
+      enabled: true
+    # There's no config for these in the repository, and the house style
+    # isn't their defaults.
+    luacheck:
+      enabled: false
+    yamllint:
+      enabled: false
+    markdownlint:
+      enabled: false
+    languagetool:
+      enabled: false
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: >-
+        Imperative mood, under 70 characters, no issue or PR numbers, no
+        trailing period, no "feat:" or "fix:" prefix.
+    description:
+      mode: "off"
+    issue_assessment:
+      mode: warning
+    custom_checks:
+      - name: Changelog entry
+        mode: warning
+        instructions: >-
+          Pass if the PR changes nothing a user of cider.nvim could notice:
+          only tests, CI, AGENTS.md, ROADMAP.md, .coderabbit.yaml,
+          comments, or a refactoring with no change in behaviour. Otherwise
+          the PR must add a line under "## main (unreleased)" in
+          CHANGELOG.md, in the commit that makes the change, that starts
+          with a link to this PR, like
+          "- [#5](https://github.com/bbatsov/cider.nvim/pull/5): ...", and
+          is one sentence. A fix to something added since the last release
+          may instead reword that feature's existing entry. Fail if the
+          entry is missing, links to another PR, or is in a commit of its
+          own.
+      - name: Tests
+        mode: warning
+        instructions: >-
+          Pass if the PR changes no behaviour of the code under lua,
+          plugin or ftplugin. A change in behaviour needs a test in
+          test/*_test.lua that fails without it. Anything interactive is
+          tested through helper.nvim(), a second Neovim driven over RPC,
+          and not by calling the functions of the module. A test may be
+          inside `if helper.jvm` or `if helper.cider` only for what
+          babashka, or a server without cider-nrepl, can't do, with a
+          comment that says what that is. Fail when the test is missing,
+          naming the behaviour that's untested.
+      - name: Nothing needs cider-nrepl
+        mode: error
+        instructions: >-
+          cider.nvim must work with a server that has only the ops that
+          come with nREPL: eval, load-file, interrupt, stdin, lookup and
+          completions. Fail if the PR sends any other op (cider-nrepl's
+          are named "cider/..." and, on older versions, without the
+          prefix) without first checking that the server has it
+          (Conn:cider_op, or conn.ops), or without a fallback to one of
+          nREPL's ops or to an eval when it doesn't. A feature that only
+          exists with cider-nrepl has to say so to the user when the op is
+          missing, never fail with an error or do nothing. Pass otherwise.
+      - name: Documented in the help file and on the site
+        mode: warning
+        instructions: >-
+          Pass if the PR adds or changes no command, mapping, option
+          (a g:cider_ variable) or behaviour a user would look up.
+          Otherwise it has to be in both doc/cider.txt and a page under
+          site/content/docs, saying the same thing. A new command or
+          mapping is also listed in the tables of commands and mappings in
+          doc/cider.txt. Fail naming the place the PR missed.
+      - name: No dependencies
+        mode: error
+        instructions: >-
+          Fail if code under lua, plugin or ftplugin requires a Lua module
+          that isn't cider.nvim's own or part of Neovim 0.12, calls a
+          function of another plugin without checking that it's there, or
+          needs an external program other than the one that starts the
+          user's nREPL server. The tests and the scripts under dev and
+          site may use more. Pass otherwise.
+  path_instructions:
+    - path: "**"
+      instructions: |
+        cider.nvim is a Clojure development environment for Neovim 0.12,
+        an nREPL client in Lua with no dependencies. AGENTS.md has the
+        layout, the rules and a list of things that already went wrong
+        once ("Things that bit us"): a change that walks into one of
+        those is a finding.
+
+        Report, most severe first:
+        1. Bugs: an input or a sequence of events that gives a wrong
+           result, a hang, a Lua error or a leaked buffer, timer, autocmd
+           or process. Give the input.
+        2. Broken project rules (below).
+        3. A behaviour change with no test, or with a test that passes
+           without the change.
+
+        Don't report: style, naming, formatting or line length, missing
+        comments, "consider extracting" refactorings, defensive nil
+        checks for values that can't be nil, or type annotations. Don't
+        suggest adding a plugin or a library. Don't restate what the code
+        does.
+
+        Rules that hold everywhere:
+        - Neovim 0.12 APIs only, and none that 0.12 marks as deprecated.
+          Say when you can't tell that a function exists in 0.12.
+        - Callbacks from the connection run from libuv. Anything that
+          touches a buffer, a window or vim.fn there has to be scheduled,
+          and has to check that the buffer or window is still valid, as
+          the user may have closed it by then.
+        - What the server sends is data, never trusted: a field can be
+          missing, an empty list where a string was expected (bencode has
+          no nil), or megabytes long.
+        - Prose in docs, comments and messages doesn't use "--" as a
+          dash.
+    - path: "lua/cider/{bencode,nrepl}.lua"
+      instructions: |
+        The wire format and the client: one TCP connection, one session,
+        responses routed to the handler registered for their message id.
+        Look for: a message split across reads or several messages in one
+        read, byte lengths taken for character counts, a handler that's
+        never removed (it goes with the "done" status), a handler called
+        after the connection closed, a callback that's never called when
+        the connection drops mid-request, and anything that blocks the
+        editor while waiting for the server.
+    - path: "lua/cider/parse.lua"
+      instructions: |
+        A reader that knows delimiters, strings, character literals and
+        comments, and nothing else. There's no tree-sitter in the logic,
+        on purpose. For anything changed here walk through: empty text,
+        the cursor at either end and in the indentation, unbalanced and
+        unfinished input (an open string, a lone backslash, a reader
+        macro at the end), "\(" and "\;" character literals, a ";" or a
+        delimiter inside a string, #_ and reader conditionals, and
+        multibyte text (offsets are bytes).
+    - path: "lua/cider/{eval,macroexpand,test,lsp}.lua"
+      instructions: |
+        What cider.nvim asks of a server. A feature uses cider-nrepl's op
+        when the server has it, nREPL's own op next, and evaluating code
+        last. Check that every rung still works on the three servers the
+        tests run against (babashka, plain nREPL on the JVM, nREPL with
+        cider-nrepl), and that babashka having an op doesn't mean it
+        takes the same options or answers the same way.
+
+        For Clojure code built as a string and evaluated on the server:
+        anything from the user or the buffer spliced into it has to be
+        quoted so that it can't break out of where it's put (say what
+        input does), its symbols are fully qualified since the session
+        can be in a namespace that doesn't refer clojure.core, and it has
+        to run on babashka too.
+
+        nREPL checks that an eval's ns exists when the request arrives,
+        not when it runs, so an eval sent right after a load-file of a
+        new namespace can fail with namespace-not-found.
+    - path: "lua/cider/lsp.lua"
+      instructions: |
+        A language server that runs inside Neovim and answers from the
+        connection. Positions are byte offsets (positionEncoding is
+        utf-8), while other servers attached to the same buffer mostly
+        use UTF-16: anything passed to or taken from them is converted.
+        Every request gets exactly one response, also when it's
+        cancelled, the connection closes or the buffer goes away
+        meanwhile. Capabilities taken from other servers are given back
+        on :CiderQuit and when the client exits. A response of ours that
+        is empty has to look empty to has_answer, or the other servers
+        never get asked.
+    - path: "lua/cider/repl.lua"
+      instructions: |
+        The REPL, a prompt buffer. Output arrives while the user types,
+        so check that it never lands inside the input, moves the cursor
+        or loses what was typed. Lines are inserted with
+        nvim_buf_set_lines, not prompt_appendbuf, and <CR> is a regular
+        Lua mapping, not an expr one (AGENTS.md says why). Look for
+        output with no trailing newline, with \r, with ANSI escapes or
+        megabytes of it, a prompt that changes namespace mid-input, and
+        history that's written while another Neovim has the same file.
+    - path: "lua/cider/jack_in.lua"
+      instructions: |
+        Starting the nREPL server of a project. The process has to stop
+        when Neovim does and on :CiderQuit, along with its children (the
+        Clojure CLI and Leiningen start a JVM of their own). Text from
+        the project's files or the user's options that ends up on a
+        command line is passed as an argument of its own, never through
+        a shell: say what value breaks it otherwise. A server that never
+        prints its port, or exits first, ends in a message and not in a
+        wait without a limit.
+    - path: "test/**"
+      instructions: |
+        The tests share one nREPL server, so namespaces outlive a test:
+        each takes a namespace of its own from helper.source_buffer().
+        CI has slow runners. A new fixed wait (vim.wait with no
+        condition, vim.uv.sleep) is a finding unless the delay is what's
+        being tested: wait for the condition with a limit instead. Keys
+        go through the child Neovim's real input loop, and plugins that
+        go by TextChangedI need them a key at a time. Check that a new
+        test would fail without the change it comes with, and that it
+        tests what its name says.
+    - path: "{doc/cider.txt,site/content/docs/**,site/data/**,README.md}"
+      instructions: |
+        The docs. Check them against the code in the same PR: a command,
+        mapping or option the page names has to exist and do what the
+        page says. The help file and the site say the same thing. In
+        doc/cider.txt a new tag is unique and every |link| points to a
+        tag that exists. The site builds with Hugo's --panicOnWarning: a
+        broken ref or shortcode fails the deploy. Don't comment on prose
+        style.
+    - path: "CHANGELOG.md"
+      instructions: |
+        An entry is one sentence that starts with a link to its PR, under
+        "main (unreleased)", and says what changed for the user, not how.
+        A few bullets under it are fine when one sentence can't carry it.
+        Entries for the same unreleased feature get folded into one.
+    - path: ".github/workflows/**"
+      instructions: |
+        Third-party actions pinned to a version, no secrets in pull
+        request jobs, least permissions. A step that downloads something
+        retries or is cached, since Maven Central answers 429 now and
+        then. Jobs that can hang have timeout-minutes.
+
+chat:
+  art: false
+  auto_reply: true
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - AGENTS.md
+      - .github/CONTRIBUTING.md
+  learnings:
+    scope: local
+  web_search:
+    enabled: true
