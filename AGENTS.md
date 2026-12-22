@@ -86,6 +86,14 @@ Do this after changing anything visible, and before saying that it works.
 the README's GIF in `doc/images`. Record again after changing what a tape
 shows, and look at a few frames of the result.
 
+## Reviews
+
+[CodeRabbit](https://coderabbit.ai) reviews pull requests, by
+`.coderabbit.yaml`: what to look for in each part of the code, and checks
+for the CHANGELOG entry, the tests, the docs, new dependencies and
+anything that needs cider-nrepl. A rule added here that a reviewer could
+check goes there too.
+
 ## Things that bit us
 
 - `prompt_appendbuf()` is documented to append whole lines, but in 0.12 it
