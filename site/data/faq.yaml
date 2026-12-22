@@ -23,8 +23,9 @@
     No. Everything works with a plain nREPL server, and babashka's built-in
     one is fine too. When the server has
     [cider-nrepl](https://github.com/clojure-emacs/cider-nrepl), some things
-    use it and get better (macroexpansion writes symbols with your
-    aliases, and `:CiderTestAll` loads the tests of the project first). `:CiderJackIn` adds it to the server it starts.
+    use it and get better (completion knows the locals and Java methods,
+    docs cover Java, macroexpansion writes symbols with your aliases, and
+    `:CiderTestAll` loads the tests of the project first). `:CiderJackIn` adds it to the server it starts.
 
 - q: How is it different from Conjure?
   a: >-

@@ -21,6 +21,7 @@ local kinds = {
   field = Kind.Field,
   ["static-field"] = Kind.Field,
   keyword = Kind.Keyword,
+  resource = Kind.File,
 }
 
 -- Sends MSG for the namespace of BUF and calls CB with the response, which
@@ -42,18 +43,25 @@ local function request(buf, msg, empty, cb)
   end)
 end
 
--- Calls CB with what the server knows about SYM, or with nil.
-local function lookup(buf, sym, cb)
+-- Calls CB with what the server knows about SYM, or with nil. That's the
+-- answer of cider-nrepl's info op where the server has it, which knows of
+-- Java classes and their members too, and of nREPL's lookup otherwise.
+-- EXTRA is more to ask the info op with.
+local function lookup(buf, sym, cb, extra)
   if sym == "" then
     return cb(nil)
   end
-  local function found(msg)
-    return msg.info and msg.info.name
+  local op = cider.conn and cider.conn:cider_op("info")
+  local msg = op and vim.tbl_extend("force", { op = op, sym = sym }, extra or {}) or { op = "lookup", sym = sym }
+  -- The info op answers with the info itself, and lookup with it inside.
+  local function found(response)
+    local info = op and response or response.info or {}
+    return (info.name or info.member or info.class or info.candidates) and info or nil
   end
-  request(buf, { op = "lookup", sym = sym }, function(msg)
-    return not found(msg)
-  end, function(msg)
-    cb(found(msg) and msg.info or nil)
+  request(buf, msg, function(response)
+    return not found(response)
+  end, function(response)
+    cb(found(response))
   end)
 end
 
@@ -64,7 +72,131 @@ local function line_at(params)
 end
 
 local function qualified_name(info)
-  return info.ns and info.ns ~= "" and (info.ns .. "/" .. info.name) or info.name
+  if info.member then
+    return info.class .. "/" .. info.member
+  end
+  -- A class goes by its full name.
+  local name = not info.ns and info.class or info.name
+  -- A namespace is in none but itself.
+  local ns = info.ns ~= "" and info.ns ~= name and info.ns
+  return ns and (ns .. "/" .. name) or name
+end
+
+-- The top-level form around the cursor, up to column COL of it. By
+-- convention such a form starts in the first column.
+local function form_before(buf, row, col)
+  local lines = api.nvim_buf_get_lines(buf, 0, row + 1, false)
+  local first = #lines
+  while first > 1 and not lines[first]:find("^%(") do
+    first = first - 1
+  end
+  lines[#lines] = lines[#lines]:sub(1, col)
+  return table.concat(lines, "\n", first)
+end
+
+local closing = { ["("] = ")", ["["] = "]", ["{"] = "}" }
+
+-- TEXT with the delimiters it leaves open closed, or nil when it ends
+-- inside a string.
+local function closed(text)
+  local _, open, in_string = parse.scan(text)
+  if in_string then
+    return nil
+  end
+  -- On a line of their own, as the symbol's line can end in a comment.
+  text = text .. "\n"
+  for i = #open, 1, -1 do
+    text = text .. closing[text:sub(open[i], open[i])]
+  end
+  return text
+end
+
+-- Where the symbol between the columns START and FINISH of ROW is, the
+-- way cider-nrepl wants to be told: its top-level form with `__prefix__`
+-- in place of the symbol. That's how it knows the locals and the class of
+-- what a method is called on. The form is cut off after the symbol's line
+-- and closed there, as it's rarely complete while it's being typed.
+local function context(buf, row, start, finish)
+  -- The REPL's buffer has no top-level forms to find.
+  if vim.bo[buf].buftype ~= "" then
+    return nil
+  end
+  local line = api.nvim_buf_get_lines(buf, row, row + 1, false)[1] or ""
+  return closed(form_before(buf, row, start) .. "__prefix__" .. line:sub(finish + 1))
+end
+
+-- The text of a Java doc comment, which comes in FRAGMENTS of text and of
+-- HTML, as Markdown.
+local function javadoc(fragments)
+  local parts = {}
+  for _, fragment in ipairs(fragments) do
+    local text = fragment.content
+    if fragment.type == "html" then
+      text = text
+        :gsub("<table.-</table>", "")
+        :gsub("<pre>(.-)</pre>%s?", function(code)
+          -- A block of code starts on a line of its own.
+          if code:find("^%s*\n") then
+            return ("\n```java\n%s\n```\n"):format((code:gsub("^%s*\n", ""):gsub("%s+$", "")))
+          end
+          return ("`%s`"):format((code:gsub("%s+", " ")))
+        end)
+        :gsub("<i>(.-)</i>", "*%1*")
+        :gsub("<[^>]+>", "")
+        :gsub("&nbsp;", " ")
+        :gsub("&lt;", "<")
+        :gsub("&gt;", ">")
+        :gsub("&amp;", "&")
+    end
+    parts[#parts + 1] = text
+  end
+  return vim.trim(table.concat(parts))
+end
+
+-- The docs of INFO as Markdown: its name, its arglists and its docstring.
+local function describe(info)
+  if info.candidates then
+    -- A method that more than one class has, and no telling which it is.
+    local all = vim.tbl_map(describe, vim.tbl_values(info.candidates))
+    table.sort(all)
+    return table.concat(all, "\n\n")
+  end
+  local header = { qualified_name(info) }
+  local arglists = info["arglists-str"]
+  if info["forms-str"] then
+    header[#header + 1] = info["forms-str"]
+  elseif info.member and not info.returns and info.type then
+    -- A field.
+    header[#header + 1] = "^" .. info.type
+  elseif info["annotated-arglists"] then
+    vim.list_extend(header, info["annotated-arglists"])
+  elseif arglists and arglists ~= "" and arglists ~= "nil" then
+    -- The info op has an arglist a line, and lookup has the list of them.
+    header[#header + 1] = arglists:find("^%(") and arglists or ("(%s)"):format(arglists:gsub("\n", " "))
+  end
+  local text = { "```clojure\n" .. table.concat(header, "\n") .. "\n```" }
+  if info["special-form"] then
+    text[1] = text[1] .. "\nSpecial form"
+  end
+  if info["doc-fragments"] then
+    text[#text + 1] = javadoc(info["doc-fragments"])
+    text[#text + 1] = javadoc(info["doc-block-tags-fragments"] or {})
+  elseif info.doc then
+    text[#text + 1] = (info.doc:gsub("\n%s+", "\n"))
+  end
+  if type(info["see-also"]) == "table" and #info["see-also"] > 0 then
+    text[#text + 1] = "See also: `" .. table.concat(info["see-also"], "`, `") .. "`"
+  end
+  local url = info.url or info.javadoc
+  if url and url:find("^https?://") then
+    text[#text + 1] = ("<%s>"):format(url)
+  end
+  return table.concat(
+    vim.tbl_filter(function(part)
+      return part ~= ""
+    end, text),
+    "\n\n"
+  )
 end
 
 -- Converts the location in a lookup response to a URI. Sources inside a jar
@@ -86,7 +218,7 @@ function handlers.initialize(_, cb)
   cb(nil, {
     capabilities = {
       positionEncoding = "utf-8",
-      completionProvider = { triggerCharacters = { "/", "." } },
+      completionProvider = { triggerCharacters = { "/", "." }, resolveProvider = true },
       hoverProvider = true,
       definitionProvider = true,
       signatureHelpProvider = { triggerCharacters = { " " } },
@@ -105,7 +237,14 @@ handlers["textDocument/completion"] = function(params, cb)
   if prefix == "" then
     return cb(nil, { isIncomplete = true, items = {} })
   end
-  request(buf, { op = "completions", prefix = prefix }, function(msg)
+  -- cider-nrepl's op for it knows more than nREPL's: the locals, the
+  -- keywords, and the methods of what they're called on.
+  local op = cider.conn and cider.conn:cider_op("complete")
+  -- All of the symbol gets replaced, also what's after the cursor.
+  local finish = start + #parse.symbol_at(line:sub(start + 1), 0)
+  local where = op and context(buf, row, start, finish)
+  local msg = op and { op = op, prefix = prefix, context = where } or { op = "completions", prefix = prefix }
+  request(buf, msg, function(msg)
     return #(msg.completions or {}) == 0
   end, function(msg)
     local items = {}
@@ -114,11 +253,12 @@ handlers["textDocument/completion"] = function(params, cb)
         label = c.candidate,
         kind = kinds[c.type],
         detail = c.ns,
+        data = { buf = buf, type = c.type, context = where },
         textEdit = {
           newText = c.candidate,
           range = {
             start = { line = row, character = start },
-            ["end"] = { line = row, character = col },
+            ["end"] = { line = row, character = finish },
           },
         },
       }
@@ -127,70 +267,126 @@ handlers["textDocument/completion"] = function(params, cb)
   end)
 end
 
+-- The docs of a candidate are fetched when it's the one selected.
+handlers["completionItem/resolve"] = function(item, cb)
+  local data = type(item.data) == "table" and item.data or {}
+  -- A local or a keyword has none, whatever var has the same name.
+  if not data.buf or not api.nvim_buf_is_valid(data.buf) or data.type == "local" or data.type == "keyword" then
+    return cb(nil, item)
+  end
+  lookup(data.buf, item.label, function(info)
+    if info then
+      item.documentation = { kind = "markdown", value = describe(info) }
+    end
+    cb(nil, item)
+  end, { context = data.context })
+end
+
+-- Looks up the symbol at the cursor and calls CB with what's known of it,
+-- or with nil.
+local function lookup_at(params, cb)
+  local buf, line, row, col = line_at(params)
+  local sym, start = parse.symbol_at(line, col)
+  lookup(buf, sym, cb, { context = context(buf, row, start, start + #sym) })
+end
+
 handlers["textDocument/hover"] = function(params, cb)
-  local buf, line, _, col = line_at(params)
-  lookup(buf, (parse.symbol_at(line, col)), function(info)
-    if not info then
-      return cb(nil, nil)
-    end
-    local header = { qualified_name(info) }
-    if info["arglists-str"] and info["arglists-str"] ~= "" then
-      header[#header + 1] = info["arglists-str"]
-    end
-    local text = "```clojure\n" .. table.concat(header, "\n") .. "\n```"
-    if info["special-form"] then
-      text = text .. "\nSpecial form"
-    end
-    if info.doc then
-      text = text .. "\n\n" .. info.doc:gsub("\n%s+", "\n")
-    end
-    cb(nil, { contents = { kind = "markdown", value = text } })
+  lookup_at(params, function(info)
+    cb(nil, info and { contents = { kind = "markdown", value = describe(info) } } or nil)
   end)
 end
 
 handlers["textDocument/definition"] = function(params, cb)
-  local buf, line, _, col = line_at(params)
-  lookup(buf, (parse.symbol_at(line, col)), function(info)
-    local target = info and info.file and uri(info.file)
-    if not target then
-      return cb(nil, nil)
+  lookup_at(params, function(info)
+    local locations = {}
+    for _, found in ipairs(info and (info.candidates and vim.tbl_values(info.candidates) or { info }) or {}) do
+      local target = found.file and uri(found.file)
+      if target then
+        local pos = { line = (found.line or 1) - 1, character = (found.column or 1) - 1 }
+        locations[#locations + 1] = { uri = target, range = { start = pos, ["end"] = pos } }
+      end
     end
-    local pos = { line = (info.line or 1) - 1, character = (info.column or 1) - 1 }
-    cb(nil, { uri = target, range = { start = pos, ["end"] = pos } })
+    table.sort(locations, function(a, b)
+      return a.uri < b.uri
+    end)
+    -- A list only when there's more than a place to go to.
+    cb(nil, #locations > 1 and locations or locations[1])
   end)
+end
+
+-- The signatures of a function, from what the eldoc view of the info op
+-- says of it: the arglists as lists of names and, for a Java method, the
+-- types that go with them.
+local function signatures_of(info)
+  local name = info.name
+  if info.kind == "method" then
+    name = "." .. name
+  elseif info.kind == "constructor" then
+    name = name .. "."
+  elseif info.kind == "static-method" and info.class then
+    name = info.class:match("[^.]+$") .. "/" .. name
+  end
+  local fragments = info["doc-first-sentence-fragments"]
+  local doc = fragments and { kind = "markdown", value = javadoc(fragments) } or info.doc
+  local signatures = {}
+  for i, arglist in ipairs(info.arglists) do
+    local args = {}
+    for j, arg in ipairs(arglist) do
+      local argtype = ((info.argtypes or {})[i] or {})[j] or ""
+      args[#args + 1] = argtype ~= "" and ("^%s %s"):format(argtype, arg) or arg
+    end
+    signatures[#signatures + 1] = {
+      label = ("(%s)"):format(table.concat(vim.list_extend({ name }, args), " ")),
+      documentation = doc,
+    }
+  end
+  return signatures
 end
 
 handlers["textDocument/signatureHelp"] = function(params, cb)
   local buf, _, row, col = line_at(params)
-  -- The call is somewhere in the top-level form around the cursor, which
-  -- by convention starts in the first column.
-  local lines = api.nvim_buf_get_lines(buf, 0, row + 1, false)
-  local first = #lines
-  while first > 1 and not lines[first]:find("^%(") do
-    first = first - 1
-  end
-  lines[#lines] = lines[#lines]:sub(1, col)
-  local text = table.concat(lines, "\n", first)
+  -- The call is somewhere in the top-level form around the cursor.
+  local text = form_before(buf, row, col)
   -- The function being called is the head of the innermost open list.
   local _, open = parse.scan(text)
-  local head
+  local head, where
   for i = #open, 1, -1 do
     if text:sub(open[i], open[i]) == "(" then
       head = parse.symbol_at(text, open[i])
+      -- With the arguments typed so far, which say what class a method
+      -- is called on.
+      where = vim.bo[buf].buftype == ""
+        and closed(text:sub(1, open[i]) .. "__prefix__" .. text:sub(open[i] + #head + 1))
       break
     end
   end
   lookup(buf, head or "", function(info)
-    local arglists = info and info["arglists-str"] or ""
+    -- A server that knows of no views answers with all of the info.
+    if info and info.kind and type(info.arglists) == "table" then
+      local signatures = signatures_of(info)
+      return cb(nil, #signatures > 0 and { signatures = signatures, activeSignature = 0 } or nil)
+    end
+    info = info or {}
     local signatures = {}
+    -- A special form has forms to show and no arglists.
+    for form in (info["forms-str"] or ""):gmatch("[^\n]+") do
+      signatures[#signatures + 1] = { label = form, documentation = info.doc }
+    end
+    -- A member of a Java class goes by another name.
+    local name = info.name
+    if not name and info.member then
+      local static = vim.inspect(info.modifiers or ""):find("static", 1, true)
+      name = static and (info.class:match("[^.]+$") .. "/" .. info.member) or "." .. info.member
+    end
+    local arglists = name and info["arglists-str"] or ""
     for args in arglists:gmatch("%b[]") do
       signatures[#signatures + 1] = {
-        label = ("(%s%s)"):format(info.name, args == "[]" and "" or " " .. args:sub(2, -2)),
+        label = ("(%s%s)"):format(name, args == "[]" and "" or " " .. args:sub(2, -2)),
         documentation = info.doc,
       }
     end
     cb(nil, #signatures > 0 and { signatures = signatures, activeSignature = 0 } or nil)
-  end)
+  end, { view = "eldoc", context = where or nil })
 end
 
 -- With another language server attached to a buffer (clojure-lsp, most

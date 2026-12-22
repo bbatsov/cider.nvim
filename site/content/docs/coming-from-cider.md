@@ -48,8 +48,9 @@ evaluating code from source buffers. The keys are Vim's, though.
 - There's no "last sexp". The cursor is on a form in Vim, not after it, so
   `<LocalLeader>ee` evaluates the innermost form around the cursor.
 - cider.nvim needs only the ops that come with nREPL. `:CiderJackIn` adds
-  cider-nrepl to the server it starts, and macroexpansion and the tests use
-  it when it's there, but everything works without it too.
+  cider-nrepl to the server it starts, and completion, docs, macroexpansion
+  and the tests use it when it's there, but everything works without it
+  too.
 - There's no test report buffer. Failed tests go to the quickfix list and
   show up next to the code as diagnostics, and the REPL has the details.
 - Completion, docs and definitions go through Neovim's LSP client, so they

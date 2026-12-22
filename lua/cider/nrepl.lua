@@ -25,6 +25,12 @@ function Conn:send(msg, cb)
   return msg.id
 end
 
+-- What the server calls cider-nrepl's op NAME, or nil when it doesn't
+-- have it. The names without the prefix are the ones older versions have.
+function Conn:cider_op(name)
+  return self.ops["cider/" .. name] and "cider/" .. name or self.ops[name] and name or nil
+end
+
 function Conn:eval(code, cb, opts)
   return self:send(vim.tbl_extend("force", { op = "eval", code = code }, opts or {}), cb)
 end

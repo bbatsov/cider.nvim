@@ -53,7 +53,7 @@ local function expand(conn, code, ns, expander, cb)
 
   -- cider-nrepl has an op for it, which is better at it than we are: it
   -- writes the symbols the way the namespace would, with its aliases.
-  local op = conn.ops["cider/macroexpand"] and "cider/macroexpand" or conn.ops["macroexpand"] and "macroexpand"
+  local op = conn:cider_op("macroexpand")
   if op then
     return conn:send({
       op = op,

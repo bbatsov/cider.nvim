@@ -22,9 +22,9 @@ What's there made solid, plus the things you reach for every day.
   plugin opened an empty buffer for it.
 - Trying tree-sitter highlighting in the REPL for real.
 
-Macroexpansion and running tests use
+Completion, docs, macroexpansion and running tests use
 [cider-nrepl](https://github.com/clojure-emacs/cider-nrepl) when the server
-has it, and a plain eval when it doesn't, so that the rule above still
+has it, and what comes with nREPL when it doesn't, so that the rule above still
 holds. That's the plan for whatever else it does better than we can.
 `:CiderJackIn` adds cider-nrepl to the servers it starts.
 

@@ -21,6 +21,8 @@
 - [#4](https://github.com/bbatsov/cider.nvim/pull/4): Add `:CiderMacroexpand` (`<LocalLeader>mm`) and `:CiderMacroexpandAll` (`<LocalLeader>ma`), which show the expansion of the form at the cursor in a buffer where it can be expanded further.
 - [#4](https://github.com/bbatsov/cider.nvim/pull/4): Add cider-nrepl to the Clojure CLI and Leiningen servers that `:CiderJackIn` starts, unless `g:cider_inject_cider_nrepl` is `false`.
 - [#5](https://github.com/bbatsov/cider.nvim/pull/5): Add `:CiderTest` (`<LocalLeader>tt`), `:CiderTestNs` (`<LocalLeader>tn`) and `:CiderTestAll` (`<LocalLeader>ta`), which run `clojure.test` tests in the REPL and put the failures in the quickfix list and next to the code.
+- [#6](https://github.com/bbatsov/cider.nvim/pull/6): Use cider-nrepl's `cider/complete` and `cider/info` when the server has them, so completion knows the locals, keywords and Java methods, and docs, definitions and signature help cover Java classes and their members.
+- [#6](https://github.com/bbatsov/cider.nvim/pull/6): Give completion plugins the docs of the selected candidate.
 
 ### Changes
 

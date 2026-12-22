@@ -4,8 +4,8 @@ A Clojure development environment for Neovim, in the spirit of CIDER. It
 needs Neovim 0.12 and has no dependencies. It needs only the ops that come
 with nREPL (`eval`, `load-file`, `interrupt`, `stdin`, `lookup`,
 `completions`). Where cider-nrepl has an op that does something better
-(macroexpansion, running tests), it's used when the server has it, with an eval as the
-fallback. Nothing may need it.
+(completion, info, macroexpansion, running tests), it's used when the
+server has it, with nREPL's own op or an eval as the fallback. Nothing may need it.
 
 ## Where things are
 
@@ -49,8 +49,10 @@ Clojure CLI), plus the ones for what babashka doesn't do, which are inside
 `make test-cider` is `make test-jvm` with cider-nrepl in the server. Run
 it after changing anything that has an op of cider-nrepl's and a fallback,
 and run `make test-jvm` for the fallback. A recent babashka has some of
-those ops as well (`cider/macroexpand`, `cider/test`), so `make test`
-doesn't say much about the fallback.
+those ops as well (`cider/macroexpand`, `cider/test`, `cider/info`,
+`cider/complete`), so `make test` doesn't say much about the fallback.
+babashka's take few of the options, though: its `cider/info` has no views
+and its `cider/complete` no context.
 
 The tests with a real clojure-lsp (`test/clojure_lsp_test.lua`) run when
 it's installed, and those with blink.cmp and nvim-cmp
