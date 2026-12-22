@@ -36,7 +36,7 @@ M.cider = vim.env.CIDER_TEST_SERVER == "cider"
 M.jvm = M.cider or vim.env.CIDER_TEST_SERVER == "jvm"
 
 local jvm_deps = '{:deps {nrepl/nrepl {:mvn/version "1.3.1"}}}'
-local cider_deps = '{:deps {nrepl/nrepl {:mvn/version "1.8.0"} cider/cider-nrepl {:mvn/version "0.65.1"}}}'
+local cider_deps = '{:deps {nrepl/nrepl {:mvn/version "1.8.0"} cider/cider-nrepl {:mvn/version "0.66.0-alpha2"}}}'
 
 -- Starts an nREPL server, shared by all tests, and returns its port.
 function M.server()

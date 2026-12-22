@@ -91,8 +91,7 @@ end
 -- What cider-nrepl's op for the tests of SCOPE is called, if the server
 -- has it, and the request for it.
 local function op_request(conn, scope)
-  local name = scope.ns and "test" or "test-all"
-  local op = conn.ops["cider/" .. name] and "cider/" .. name or conn.ops[name] and name
+  local op = conn:cider_op(scope.ns and "test" or "test-all")
   if not op then
     return nil
   end

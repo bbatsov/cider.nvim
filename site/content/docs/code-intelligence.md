@@ -17,9 +17,15 @@ keys, your own mappings and your plugins.
 `C-x C-o` completes the symbol before the cursor. A completion plugin that
 has LSP as a source gets the candidates too.
 
-Candidates come with their type and their namespace. Aliases work, so
-`str/jo` completes to `str/join` when the namespace has `clojure.string`
-as `str`.
+Candidates come with their type and their namespace, and with their docs
+when the completion menu asks for them. Aliases work, so `str/jo` completes
+to `str/join` when the namespace has `clojure.string` as `str`.
+
+When the server has
+[cider-nrepl](https://github.com/clojure-emacs/cider-nrepl), completion
+knows a lot more: the locals of the form you're in, keywords, and the
+methods of what they're called on, so `(.toUp "abc")` completes to
+`.toUpperCase`.
 
 ### Completion plugins
 
@@ -63,6 +69,12 @@ separated by an optional separator.
 
 `C-s` in Insert mode shows the arglists of the function you're calling.
 
+With cider-nrepl both know Java as well. `K` on `String/valueOf` shows its
+overloads with their types, its Javadoc and a link to it online, and `C-s`
+shows the types of the arguments (that one takes cider-nrepl 0.66, and
+older versions show the arguments without their types). Special forms get their docs too, and
+vars their "see also" list.
+
 ## Definitions
 
 `C-]` jumps to the definition of the symbol at the cursor, and `C-t` takes
@@ -70,6 +82,10 @@ you back. A mapping of yours for `vim.lsp.buf.definition()` does the same.
 
 Definitions in the jars of your dependencies open too, with the
 zip plugin that comes with Neovim.
+
+With cider-nrepl `C-]` on a Java class or one of its members opens its
+source, when the sources of the JDK (or the sources jar of the library) are
+there.
 
 babashka reports the files of its built-in vars as relative paths, so
 there's nowhere to jump for those.
@@ -97,8 +113,9 @@ goes first:
 | Everything else (references, rename, diagnostics, formatting) | The other server, as always. |
 
 Completion is the exception, because each side knows things the other
-doesn't. Only clojure-lsp knows the locals and the code you haven't loaded
-yet, and only the REPL knows what you've defined at the prompt.
+doesn't. Only clojure-lsp knows the code you haven't loaded yet (and
+without cider-nrepl the locals), and only the REPL knows what you've
+defined at the prompt.
 
 The REPL doesn't know a symbol when its namespace isn't loaded, so load the
 file (`<LocalLeader>eb`) to get the REPL's answers for it.

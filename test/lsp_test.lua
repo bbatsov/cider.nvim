@@ -22,12 +22,125 @@ test("lsp: completes from the REPL", function()
   eq({ start = { line = 13, character = 1 }, ["end"] = { line = 13, character = 4 } }, item.textEdit.range)
 end)
 
+test("lsp: a candidate replaces all of the symbol, also what's after the cursor", function()
+  local _, request = setup("(gre|et 1)")
+  local item = vim.iter(request("textDocument/completion").items):find(function(item)
+    return item.label == "greet"
+  end)
+  eq({ start = { line = 13, character = 1 }, ["end"] = { line = 13, character = 6 } }, item.textEdit.range)
+end)
+
 test("lsp: completes through a namespace alias", function()
   local child, request = setup("(str/jo| )")
   eq({ "str/join" }, vim.tbl_map(function(item)
     return item.label
   end, request("textDocument/completion").items))
 end)
+
+test("lsp: the docs of a candidate come when it's asked for them", function()
+  local child, request = setup("(gre| )")
+  local doc = child.lua([[
+    local client = vim.lsp.get_clients({ bufnr = 0, name = "cider" })[1]
+    local params = vim.lsp.util.make_position_params(0, client.offset_encoding)
+    local items = client:request_sync("textDocument/completion", params, 2000, 0).result.items
+    local item = vim.iter(items):find(function(item)
+      return item.label == "greet"
+    end)
+    return client:request_sync("completionItem/resolve", item, 2000, 0).result.documentation.value
+  ]])
+  eq(("```clojure\n%s/greet\n([name])\n```\n\nGreets NAME."):format(child.ns), doc)
+end)
+
+-- babashka knows of Java members, but not what their arguments are called.
+if helper.jvm then
+  test("lsp: signature help for a Java method, if the server knows of those", function()
+    local _, request = setup("(String/valueOf |")
+    local result = request("textDocument/signatureHelp")
+    if helper.cider then
+      assert(result.signatures[1].label:find("^%(String/valueOf "), vim.inspect(result))
+    else
+      eq(vim.NIL, result)
+    end
+  end)
+end
+
+-- What takes cider-nrepl's ops for info and completion.
+if helper.cider then
+  local function labels(result)
+    return vim.tbl_map(function(item)
+      return item.label
+    end, result.items or result.signatures)
+  end
+
+  test("lsp: completes the locals", function()
+    local _, request = setup("(let [width 1] (+ wid| 2))")
+    local items = request("textDocument/completion").items
+    eq({ "width" }, labels({ items = items }))
+    eq(vim.lsp.protocol.CompletionItemKind.Variable, items[1].kind)
+  end)
+
+  test("lsp: completes the methods of what they're called on", function()
+    local _, request = setup('(.sub| "a")')
+    local found = labels(request("textDocument/completion"))
+    table.sort(found)
+    eq({ ".subSequence", ".substring" }, found)
+  end)
+
+  test("lsp: completes in the middle of a symbol", function()
+    local _, request = setup("(let [width 1] (+ wi|dth 2))")
+    assert(vim.tbl_contains(labels(request("textDocument/completion")), "width"))
+  end)
+
+  test("lsp: hover knows the class of what a method is called on", function()
+    local _, request = setup('(.len|gth "abc")')
+    local text = request("textDocument/hover").contents.value
+    assert(text:find("^```clojure\njava.lang.String/length\n"), text)
+    assert(not text:find("StringBuilder/length", 1, true), text)
+  end)
+
+  test("lsp: a namespace goes by its name", function()
+    local _, request = setup("clojure.str|ing")
+    assert(request("textDocument/hover").contents.value:find("^```clojure\nclojure.string\n```"))
+  end)
+
+  test("lsp: completes while the form is still open, and after a comment", function()
+    local _, request = setup("(let [width 1] (+ wid| ; the width")
+    eq({ "width" }, labels(request("textDocument/completion")))
+  end)
+
+  test("lsp: hover knows the members of Java classes", function()
+    local _, request = setup("(String/value|Of 1)")
+    local text = request("textDocument/hover").contents.value
+    assert(text:find("```clojure\njava.lang.String/valueOf\n^String [", 1, true), text)
+    assert(text:find("<https://docs.oracle.com/.+/java/lang/String.html#valueOf%("), text)
+  end)
+
+  test("lsp: hover knows the special forms", function()
+    local _, request = setup("(i|f 1 2)")
+    local text = request("textDocument/hover").contents.value
+    assert(text:find("```clojure\nif\n(if test then else?)\n```\nSpecial form\n\nEvaluates test.", 1, true), text)
+    assert(text:find("See also: `clojure.core/cond`", 1, true), text)
+    assert(text:find("<https://clojure.org/special_forms#if>", 1, true), text)
+  end)
+
+  test("lsp: signature help for a Java method has the types", function()
+    local _, request = setup("(String/valueOf |")
+    local signatures = labels(request("textDocument/signatureHelp"))
+    assert(
+      vim.iter(signatures):any(function(label)
+        return label:find("^%(String/valueOf %^char%[%] %S+ %^int %S+ %^int %S+%)$") ~= nil
+      end),
+      vim.inspect(signatures)
+    )
+    _, request = setup('(.toUpperCase "a" |')
+    eq("(.toUpperCase this)", labels(request("textDocument/signatureHelp"))[1])
+  end)
+
+  test("lsp: signature help for a special form", function()
+    local _, request = setup("(if |")
+    eq({ "(if test then else?)" }, labels(request("textDocument/signatureHelp")))
+  end)
+end
 
 test("lsp: hover shows the arglists and the docstring", function()
   local child, request = setup("(gr|eet 1)")

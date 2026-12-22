@@ -203,6 +203,14 @@ there (e.g. <C-y>).
 Definitions in the jars of your dependencies are opened with the |zip|
 plugin.
 
+With cider-nrepl in the server there's more of everything: completion
+knows the locals, the keywords and the methods of what they're called on,
+and the docs, the definitions and the signatures cover Java classes and
+their members too, with their Javadoc. Jumping to a Java class takes the
+sources of the JDK (or of the library) to be around.
+
+Completion plugins show the docs of the selected candidate.
+
 A namespace that isn't loaded yet doesn't exist in the REPL. Until it is,
 symbols are looked up in the `user` namespace.
 
@@ -212,7 +220,8 @@ likely) the REPL goes first for as long as you're connected:
 - Docs, definitions and signature help come from the REPL, and from the
   other server only when the REPL doesn't know the symbol.
 - Completion comes from both, and a candidate that both have shows up once.
-  Only the other server knows the locals and the code that isn't loaded.
+  Only the other server knows the code that isn't loaded, and without
+  cider-nrepl the locals.
 - Everything else (references, rename, diagnostics) is the other server's.
 
 Neovim shows the answers of every server that says it has docs, definitions
