@@ -79,6 +79,55 @@ test("repl: C-c interrupts the running evaluation", function()
   eq({}, child.lua("return require('cider').repl.running"))
 end)
 
+test("repl: keeps only the last lines of the output", function()
+  local child = helper.nvim()
+  child.lua("vim.g.cider_repl_max_lines = 5")
+  child.keys("(dotimes [i 20] (println i))<CR>")
+  child.wait_for("19\nnil\n")
+  eq({ "16", "17", "18", "19", "nil", "user=> " }, child.lines())
+  -- The highlight of what's left is still there, and nothing of what's
+  -- gone: no marks without text. The output comes in one piece or in
+  -- many, with a mark each.
+  local rows, empty = unpack(child.lua([[
+    local ns = vim.api.nvim_get_namespaces()["cider.repl"]
+    local rows, empty = {}, 0
+    for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, { details = true })) do
+      local d = mark[4]
+      if d.end_row == mark[2] and d.end_col == mark[3] then
+        empty = empty + 1
+      end
+      for row = mark[2], d.end_row do
+        rows[row + 1] = d.hl_group
+      end
+    end
+    return { rows, empty }
+  ]]))
+  eq({ "CiderReplStdout", "CiderReplStdout", "CiderReplStdout", "CiderReplStdout", vim.NIL, "CiderReplPrompt" }, rows)
+  eq(0, empty)
+  -- More of it pushes out what was there.
+  child.keys(":more<CR>")
+  child.wait_for("\n:more\nuser=> ")
+  eq({ "18", "19", "nil", "user=> :more", ":more", "user=> " }, child.lines())
+end)
+
+test("repl: keeps all of the output when told to", function()
+  local child = helper.nvim()
+  child.lua("vim.g.cider_repl_max_lines = 0 require('cider.repl').max_lines = 5")
+  child.keys("(dotimes [i 20] (println i))<CR>")
+  child.wait_for("19\nnil\n")
+  -- The banner, the input, the numbers, the value and the prompt.
+  eq(2 + 1 + 20 + 1 + 1, #child.lines())
+end)
+
+test("repl: undo doesn't take the output back", function()
+  local child = helper.nvim()
+  child.keys("(+ 1 2)<CR>")
+  child.wait_for("\n3\nuser=> ")
+  child.keys("<Esc>u")
+  vim.wait(100)
+  child.wait_for("\n3\nuser=> ")
+end)
+
 test("repl: the scrollback can't be edited", function()
   local child = helper.nvim()
   local before = child.lines()

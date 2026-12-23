@@ -17,7 +17,6 @@ What's there made solid, plus the things you reach for every day.
 - Evaluations that wait their turn. One that's sent while its namespace
   is still being loaded fails today, as nREPL looks for the namespace when
   the request arrives.
-- A limit on how much the REPL keeps, as a long session's output adds up.
 - Jumping into a jar on Linux. The location is right, but in CI the zip
   plugin opened an empty buffer for it.
 - Trying tree-sitter highlighting in the REPL for real.
