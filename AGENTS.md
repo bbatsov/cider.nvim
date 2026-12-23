@@ -117,5 +117,9 @@ check goes there too.
 - Keys sent to a child Neovim all at once are read in one go, and
   `TextChangedI` doesn't fire for each of them. nvim-cmp goes by that
   event, so the tests for it type a key at a time.
+- Neovim 0.13 has a new zip plugin, and a file in a jar is
+  `zip://{jar}/{path}` for it. For the old one it's `zipfile://{jar}::{path}`,
+  and that name gives an empty buffer in 0.13. CI's stable Neovim is newer
+  than the one you have more often than you'd think.
 - An in-process LSP server has to call `dispatchers.on_exit` when it gets
   the `exit` notification, or the client never goes away.
