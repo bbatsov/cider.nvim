@@ -23,9 +23,11 @@
 - [#5](https://github.com/bbatsov/cider.nvim/pull/5): Add `:CiderTest` (`<LocalLeader>tt`), `:CiderTestNs` (`<LocalLeader>tn`) and `:CiderTestAll` (`<LocalLeader>ta`), which run `clojure.test` tests in the REPL and put the failures in the quickfix list and next to the code.
 - [#6](https://github.com/bbatsov/cider.nvim/pull/6): Use cider-nrepl's `cider/complete` and `cider/info` when the server has them, so completion knows the locals, keywords and Java methods, and docs, definitions and signature help cover Java classes and their members.
 - [#6](https://github.com/bbatsov/cider.nvim/pull/6): Give completion plugins the docs of the selected candidate.
+- [#8](https://github.com/bbatsov/cider.nvim/pull/8): Run evaluations one at a time and in the order they were sent, so evaluating a form right after loading its buffer no longer fails with a missing namespace.
 
 ### Changes
 
+- [#8](https://github.com/bbatsov/cider.nvim/pull/8): Interrupting also drops the evaluations, buffer loads and test runs that wait for the running one.
 - [#9](https://github.com/bbatsov/cider.nvim/pull/9): Keep only the last 10000 lines of output in the REPL (see `g:cider_repl_max_lines`), and turn off undo there.
 - [#1](https://github.com/bbatsov/cider.nvim/pull/1): Show only the first 200 characters of a result next to the code.
 - [#1](https://github.com/bbatsov/cider.nvim/pull/1): Write the output to the REPL in batches, which makes programs that print a lot much faster to follow.

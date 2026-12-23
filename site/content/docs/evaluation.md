@@ -92,6 +92,9 @@ namespace isn't loaded.
 
 The `ns` form itself can always be evaluated.
 
+Evaluations run one at a time, in the order you sent them. You don't have
+to wait for a buffer to load before you evaluate something in it.
+
 Loading a buffer sends its text with the `load-file` op, so what gets loaded
 is what's in the buffer, saved or not. Vars get the right file and line, and
 that's what makes [jumping to definitions](../code-intelligence/#definitions)

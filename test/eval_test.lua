@@ -14,9 +14,8 @@ end)
 
 test("eval: the innermost and the top-level form", function()
   local child = setup()
+  -- No waiting for the namespace: the next evaluation does that itself.
   child.eval_at(1, 0, true)
-  -- The namespace has to be there when the next evaluation arrives.
-  child.idle()
   child.eval_at(7, 8, false)
   eq({ 7, ' => "Hello, clojure.core$name', "CiderResult" }, { child.result()[1], child.result()[2]:sub(1, 29), child.result()[3] })
   child.eval_at(7, 8, true)
@@ -90,6 +89,27 @@ test("eval: says so when a file fails to load", function()
   child.load()
   local messages = child.messages()
   assert(messages:find("failed, see the REPL", 1, true), messages)
+end)
+
+test("eval: a buffer whose loading was interrupted isn't loaded", function()
+  local child = setup()
+  child.lua([[
+    local repl = require("cider").repl
+    repl:eval("(Thread/sleep 60000)")
+    require("cider.eval").buffer(function(ok)
+      vim.g.loaded = ok
+    end)
+    require("cider.eval").buffer()
+    repl:interrupt()
+  ]])
+  child.idle()
+  eq(false, child.lua("return vim.g.loaded"))
+  eq(nil, child.messages():find("cider: loaded", 1, true))
+  -- It never got to the server.
+  child.lua("require('cider').repl:eval(...)", ("(find-ns '%s)"):format(child.ns))
+  child.wait_for("\nnil\nuser=> ")
+  local lines = child.lines()
+  eq("nil", lines[#lines - 1])
 end)
 
 test("eval: says so when the server is gone", function()

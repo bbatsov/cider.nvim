@@ -104,8 +104,16 @@ check goes there too.
 - An `expr` mapping in Insert mode can run before the last typed character
   is in the buffer. The REPL's `<CR>` is a regular Lua mapping.
 - nREPL checks that an eval's `ns` exists when the request arrives, not when
-  it runs, so an eval sent right after a `load-file` of a new namespace can
-  fail with `namespace-not-found`.
+  it runs, so an eval sent right after a `load-file` of a new namespace
+  would fail with `namespace-not-found`. The client holds back what's
+  sent with `in_turn` (evaluations, loading a file, running tests) until
+  the one before it is done.
+- A successful `interrupt` makes nREPL forget what the session had
+  waiting, and those requests never get a `done`. That's one more reason
+  for them to wait in the client.
+- An `interrupt` that arrives before its evaluation has started is answered
+  with `session-idle`, and the evaluation runs on. The client sends it
+  again.
 - babashka doesn't ask for stdin (`need-input`), and reports the files of
   built-in vars as relative paths. The tests for stdin and for jumping
   into jars only run with `make test-jvm`.

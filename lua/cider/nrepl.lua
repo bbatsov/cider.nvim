@@ -13,7 +13,14 @@ M.has_status = has_status
 
 -- Sends MSG and calls CB with every response to it. Returns the message id,
 -- or nil when the connection is closed.
-function Conn:send(msg, cb)
+--
+-- With IN_TURN it's sent when the ones before it are done. That's for
+-- what the server runs one at a time anyway (evaluations, loading a file,
+-- running tests). It looks for the namespace of an evaluation when the
+-- request arrives, so one sent right after the file that creates its
+-- namespace would fail. And interrupting what runs makes it forget what
+-- it had waiting.
+function Conn:send(msg, cb, in_turn)
   if self.closed then
     return nil
   end
@@ -21,6 +28,13 @@ function Conn:send(msg, cb)
   msg.id = tostring(self.next_id)
   msg.session = msg.session or self.session
   self.handlers[msg.id] = cb
+  if in_turn and msg.session == self.session then
+    -- The first one in the queue is the one that's running.
+    self.queue[#self.queue + 1] = msg
+    if #self.queue > 1 then
+      return msg.id
+    end
+  end
   self.tcp:write(bencode.encode(msg))
   return msg.id
 end
@@ -32,11 +46,42 @@ function Conn:cider_op(name)
 end
 
 function Conn:eval(code, cb, opts)
-  return self:send(vim.tbl_extend("force", { op = "eval", code = code }, opts or {}), cb)
+  return self:send(vim.tbl_extend("force", { op = "eval", code = code }, opts or {}), cb, true)
 end
 
+-- Interrupts the evaluation with that ID. One that still waits for its
+-- turn is never sent, and gets the answer an interrupted one would.
 function Conn:interrupt(id)
-  return self:send({ op = "interrupt", ["interrupt-id"] = id })
+  for i = 2, #self.queue do
+    if self.queue[i].id == id then
+      table.remove(self.queue, i)
+      vim.schedule(function()
+        self:_dispatch({ id = id, status = { "done", "interrupted" } })
+      end)
+      return id
+    end
+  end
+  -- An interrupt that gets there before the evaluation has started finds
+  -- nothing to interrupt, so it's sent again for as long as that's the
+  -- answer. If it stays the answer the server has lost the evaluation,
+  -- and the ones after it have waited enough.
+  local function try(left)
+    return self:send({ op = "interrupt", ["interrupt-id"] = id }, function(msg)
+      if not has_status(msg, "session-idle") then
+        return
+      end
+      vim.defer_fn(function()
+        if not (self.queue[1] and self.queue[1].id == id) then
+          return
+        elseif left > 0 then
+          try(left - 1)
+        else
+          self:_dispatch({ id = id, status = { "done", "interrupted" } })
+        end
+      end, 20)
+    end)
+  end
+  return try(50)
 end
 
 function Conn:stdin(text)
@@ -54,6 +99,12 @@ function Conn:_dispatch(msg)
   local cb = self.handlers[msg.id]
   if has_status(msg, "done") then
     self.handlers[msg.id] = nil
+    if self.queue[1] and self.queue[1].id == msg.id then
+      table.remove(self.queue, 1)
+      if self.queue[1] and not self.closed then
+        self.tcp:write(bencode.encode(self.queue[1]))
+      end
+    end
   end
   if cb then
     cb(msg)
@@ -67,7 +118,7 @@ function Conn:_on_read(err, chunk)
       self:close()
       -- Nothing will answer the pending requests anymore.
       local handlers = self.handlers
-      self.handlers = {}
+      self.handlers, self.queue = {}, {}
       for id, cb in pairs(handlers) do
         cb({ id = id, status = { "done", "connection-closed" } })
       end
@@ -90,7 +141,13 @@ function Conn:_on_read(err, chunk)
   if #msgs > 0 then
     vim.schedule(function()
       for _, msg in ipairs(msgs) do
-        self:_dispatch(msg)
+        -- A handler that fails doesn't get to take the rest with it.
+        local ok, failure = xpcall(self._dispatch, debug.traceback, self, msg)
+        if not ok then
+          vim.schedule(function()
+            error(failure, 0)
+          end)
+        end
       end
     end)
   end
@@ -138,6 +195,7 @@ function M.connect(opts)
         port = opts.port,
         tcp = tcp,
         handlers = {},
+        queue = {},
         next_id = 0,
         unread = {},
         unread_size = 0,
