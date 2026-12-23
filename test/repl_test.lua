@@ -128,6 +128,22 @@ test("repl: undo doesn't take the output back", function()
   child.wait_for("\n3\nuser=> ")
 end)
 
+test("repl: C-c interrupts what waits for the running evaluation too", function()
+  local child = helper.nvim()
+  child.keys("(Thread/sleep 60000)<CR>")
+  child.wait_for("(Thread/sleep 60000)\nuser=> ")
+  child.keys("(+ 1 2)<CR>")
+  child.wait_for("(+ 1 2)\nuser=> ")
+  child.keys("<C-c>")
+  assert(vim.wait(5000, function()
+    return #child.lua("return require('cider').repl.running") == 0
+  end, 20), "something is still running")
+  local text = table.concat(child.lines(), "\n")
+  eq(nil, text:find("\n3\n", 1, true))
+  -- One for each of them. The JVM prints the exception of the one that ran.
+  eq(2, select(2, text:gsub(";; Interrupted\n", "")))
+end)
+
 test("repl: the scrollback can't be edited", function()
   local child = helper.nvim()
   local before = child.lines()

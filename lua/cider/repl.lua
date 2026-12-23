@@ -328,7 +328,7 @@ function Repl:request(msg, observer, hide)
       observer(response)
     end
     self:handle(response, hide)
-  end)
+  end, true)
   if id then
     self.running[#self.running + 1] = id
     vim.defer_fn(function()
@@ -394,12 +394,14 @@ function Repl:on_submit(text)
   end
 end
 
+-- Interrupts what's running, and what waits for it to finish: that
+-- would start right away otherwise.
 function Repl:interrupt()
-  local id = self.running[#self.running]
-  if id then
-    self.conn:interrupt(id)
-  else
-    vim.notify("cider: nothing to interrupt")
+  if #self.running == 0 then
+    return vim.notify("cider: nothing to interrupt")
+  end
+  for i = #self.running, 1, -1 do
+    self.conn:interrupt(self.running[i])
   end
 end
 

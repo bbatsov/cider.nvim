@@ -166,7 +166,7 @@ function M.buffer(done)
   local name = vim.fs.basename(path)
   -- Whoever waits for it has something of their own to say.
   local quiet = type(done) == "function"
-  local failed = false
+  local failed, interrupted = false, false
   repl:info((";; Loading %s"):format(name))
   -- The value of a file is that of its last form, which is just noise.
   repl:request({
@@ -177,8 +177,13 @@ function M.buffer(done)
   }, function(msg)
     -- Not msg.err: a file that loads fine can still print warnings.
     failed = failed or msg.ex ~= nil or nrepl.has_status(msg, "eval-error")
+    -- An interrupted one isn't loaded, or not all of it. The REPL says
+    -- that it was interrupted.
+    interrupted = interrupted or nrepl.has_status(msg, "interrupted")
     if nrepl.has_status(msg, "done") then
-      if failed then
+      if interrupted then
+        failed = true
+      elseif failed then
         vim.notify(("cider: loading %s failed, see the REPL"):format(name), vim.log.levels.ERROR)
       elseif not quiet then
         vim.notify(("cider: loaded %s"):format(name))

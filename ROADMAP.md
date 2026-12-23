@@ -14,9 +14,6 @@ what's below keeps to it, as nREPL and Clojure itself (`clojure.repl`,
 
 What's there made solid, plus the things you reach for every day.
 
-- Evaluations that wait their turn. One that's sent while its namespace
-  is still being loaded fails today, as nREPL looks for the namespace when
-  the request arrives.
 - Trying tree-sitter highlighting in the REPL for real.
 
 Completion, docs, macroexpansion and running tests use

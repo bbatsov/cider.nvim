@@ -81,7 +81,8 @@ the read-only history of the session.
 <CR>            Evaluate the input if it's a complete form. If a delimiter
                 or a string is still open, start a new line instead.
                 Works in Insert and Normal mode.
-<C-c>           Interrupt the running evaluation.
+<C-c>           Interrupt the running evaluation, and drop what waits for
+                it to finish (evaluations, a buffer to load, tests).
 <C-l>           Clear the REPL. What's typed at the prompt stays.
 <M-p> <C-Up>    Replace the input with the previous one from the history.
 <M-n> <C-Down>  Replace the input with the next one from the history.
@@ -121,6 +122,11 @@ the stack trace of the last one.
 Code is evaluated in the namespace its file declares, so that namespace has
 to exist. Load the buffer once (|:CiderEvalBuffer|) and you're set. The `ns`
 form itself can always be evaluated.
+
+Evaluations run one at a time, in the order you sent them, so there's no
+need to wait for a buffer to load before evaluating something in it.
+|:CiderInterrupt| also drops what waits for the running one, be it an
+evaluation, a buffer to load or tests to run.
 
 Forms right inside a top-level `(comment ...)` count as top-level: >clojure
 

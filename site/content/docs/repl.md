@@ -60,6 +60,10 @@ back the output and not what you typed).
 `C-c` interrupts the running evaluation, in Insert and in Normal mode.
 `:CiderInterrupt` does the same from any buffer.
 
+Evaluations run one at a time, in the order you sent them. An interrupt
+also drops what was waiting for the running one to finish, be it an
+evaluation, a buffer to load or tests to run.
+
 ## Standard input
 
 Code that reads from standard input gets the next line you submit:
