@@ -94,6 +94,9 @@ it waits.
 The next prompt shows up before the evaluation is done. When that takes
 more than a moment, a line above the prompt says that it's still running.
 
+The REPL keeps the last 10000 lines of output (see |g:cider_repl_max_lines|)
+and there's no undo in it, as that would take back the output.
+
 The input history is kept between sessions, in the file
 `stdpath("state")/cider/repl-history`.
 
@@ -317,6 +320,10 @@ OPTIONS                                                        *cider-options*
 g:cider_no_mappings                                      *g:cider_no_mappings*
     Set it to `true` before a Clojure buffer is opened to keep cider.nvim
     from defining the mappings in |cider-mappings|.
+
+g:cider_repl_max_lines                                *g:cider_repl_max_lines*
+    How many lines of output the REPL keeps, 10000 by default. The oldest
+    ones are dropped beyond that. With `0` it keeps everything.
 
 ==============================================================================
 HIGHLIGHTS                                                  *cider-highlights*

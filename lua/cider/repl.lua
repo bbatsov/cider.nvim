@@ -8,6 +8,10 @@ local M = {}
 local ns = api.nvim_create_namespace("cider.repl")
 local history_max = 500
 
+-- How many lines of output the REPL keeps. A long session's output adds
+-- up, and it's all in memory.
+M.max_lines = 10000
+
 -- How values are printed: on several lines when they're long, and no more
 -- than a megabyte of them, so that (range) doesn't take the server down.
 local quota = 1024 * 1024
@@ -142,6 +146,7 @@ function Repl:flush()
   for _, piece in ipairs(pending) do
     self:write(table.concat(piece), piece.hl)
   end
+  self:trim()
   -- Keep windows the user isn't typing in scrolled to the latest output.
   local line_count = api.nvim_buf_line_count(buf)
   for _, win in ipairs(vim.fn.win_findbuf(buf)) do
@@ -149,6 +154,28 @@ function Repl:flush()
       api.nvim_win_set_cursor(win, { line_count, 0 })
     end
   end
+end
+
+-- Removes the oldest output when there's more of it than max_lines.
+function Repl:trim()
+  local buf = self.buf
+  local max = vim.g.cider_repl_max_lines or M.max_lines
+  local extra = self:input_start() - max
+  if max <= 0 or extra <= 0 then
+    return
+  end
+  -- The highlights of what goes away go with it. They'd stay around as
+  -- empty marks otherwise, and one that goes on below keeps what's left
+  -- of it.
+  for _, mark in ipairs(api.nvim_buf_get_extmarks(buf, ns, 0, { extra - 1, -1 }, { details = true })) do
+    if (mark[4].end_row or mark[2]) < extra then
+      api.nvim_buf_del_extmark(buf, ns, mark[1])
+      if mark[1] == self.open_mark then
+        self.open_mark = nil
+      end
+    end
+  end
+  api.nvim_buf_set_lines(buf, 0, extra, true, {})
 end
 
 -- Writes TEXT above the prompt. Output is a stream, so a chunk that
@@ -440,6 +467,9 @@ function M.new(conn)
   vim.bo[buf].buftype = "prompt"
   vim.bo[buf].bufhidden = "hide"
   vim.bo[buf].swapfile = false
+  -- Output isn't something to undo, and Neovim would keep all of it for
+  -- that, also what's long gone from the buffer.
+  vim.bo[buf].undolevels = -1
   vim.bo[buf].filetype = "cider-repl"
   -- Completion plugins leave prompt buffers alone. This is how blink.cmp
   -- is told that this one wants it.

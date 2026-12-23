@@ -44,6 +44,17 @@ that it's still running.
 `C-l` clears the REPL, in Insert and in Normal mode, and keeps what you've
 typed at the prompt. `:CiderReplClear` does the same from any buffer.
 
+The REPL keeps the last 10000 lines of output and drops the oldest ones
+beyond that, as the output of a long session adds up. To keep more, or
+less:
+
+```lua
+vim.g.cider_repl_max_lines = 50000
+```
+
+With `0` it keeps everything. There's no undo in the REPL (`u` would take
+back the output and not what you typed).
+
 ## Interrupting
 
 `C-c` interrupts the running evaluation, in Insert and in Normal mode.
