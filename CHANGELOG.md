@@ -29,3 +29,7 @@
 - [#9](https://github.com/bbatsov/cider.nvim/pull/9): Keep only the last 10000 lines of output in the REPL (see `g:cider_repl_max_lines`), and turn off undo there.
 - [#1](https://github.com/bbatsov/cider.nvim/pull/1): Show only the first 200 characters of a result next to the code.
 - [#1](https://github.com/bbatsov/cider.nvim/pull/1): Write the output to the REPL in batches, which makes programs that print a lot much faster to follow.
+
+### Bugs fixed
+
+- [#10](https://github.com/bbatsov/cider.nvim/pull/10): Fix jumping to a definition in a jar opening an empty buffer on Neovim 0.13.

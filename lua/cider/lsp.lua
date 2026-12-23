@@ -200,11 +200,16 @@ local function describe(info)
 end
 
 -- Converts the location in a lookup response to a URI. Sources inside a jar
--- are opened through the zip plugin that comes with Neovim.
+-- are opened through the zip plugin that comes with Neovim. That's a new
+-- one since 0.13, with names of its own. The old one has an autocommand
+-- group when it's there, also in 0.13 for those who load it.
 local function uri(file)
   local jar, entry = file:match("^jar:file:(.+)!/(.+)$")
   if jar then
-    return "zipfile://" .. jar .. "::" .. entry
+    if vim.fn.exists("#zip") == 1 then
+      return "zipfile://" .. jar .. "::" .. entry
+    end
+    return "zip://" .. jar .. "/" .. entry
   end
   file = file:gsub("^file:", "")
   if file:find("^/") then

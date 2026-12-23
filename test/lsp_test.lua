@@ -155,9 +155,17 @@ if helper.jvm then
   test("lsp: finds the definition of a var in a jar", function()
     local child, request = setup("(str/jo|in 1)")
     local result = request("textDocument/definition")
-    assert(result.uri:find("^zipfile:///.+clojure.+%.jar::clojure/string%.clj$"), result.uri)
-    -- Opening it is up to Neovim's zip plugin, which takes unzip.
+    assert(result.uri:find("^zip%a*:///.+clojure.+%.jar[:/]+clojure/string%.clj$"), result.uri)
     assert(result.range.start.line > 0)
+    -- Neovim's zip plugin opens it, which takes unzip.
+    local lines = child.lua([[
+      local buf = vim.uri_to_bufnr(...)
+      vim.fn.bufload(buf)
+      return vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+    ]], result.uri)
+    assert(#lines > result.range.start.line, ("%d lines in the buffer"):format(#lines))
+    local line = lines[result.range.start.line + 1]
+    assert(line:find("(defn ^String join", 1, true), line)
   end)
 end
 
