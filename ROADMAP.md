@@ -12,9 +12,8 @@ what's below keeps to it, as nREPL and Clojure itself (`clojure.repl`,
 
 ## 0.1: a first release
 
-What's there made solid, plus the things you reach for every day.
-
-- Trying tree-sitter highlighting in the REPL for real.
+What's there made solid, plus the things you reach for every day. That part
+is done, and what's left is the release itself.
 
 Completion, docs, macroexpansion and running tests use
 [cider-nrepl](https://github.com/clojure-emacs/cider-nrepl) when the server
@@ -45,6 +44,12 @@ More on top of cider-nrepl, when it's there: the inspector, the debugger,
 richer stack traces, tracing, find references. These are what make CIDER what
 it is, and each of them is a lot of UI. Whether they come depends mostly on
 how much interest there is in the project.
+
+Highlighting only the code in the REPL. Today everything there is
+highlighted as Clojure (with tree-sitter when you have the parser), and the
+output is no code: a single `"` in something that got printed changes the
+colors of what comes after it. Neovim has no public way yet to parse just
+parts of a buffer.
 
 ## The site and the docs
 

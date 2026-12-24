@@ -105,3 +105,8 @@ they do in Clojure buffers, in the namespace of the REPL.
 The highlight groups are `CiderReplPrompt`, `CiderReplStdout`,
 `CiderReplStderr` and `CiderReplInfo`. They're links, so they follow your
 colorscheme until you set them to something else.
+
+The code in the REPL is highlighted as Clojure, with tree-sitter when you
+have its Clojure parser and with Vim's syntax file otherwise. Both look at
+the output as well, so a single `"` in something that got printed can change
+the colors of what comes after it. `C-l` gets you a clean REPL.
