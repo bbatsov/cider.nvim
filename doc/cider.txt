@@ -346,6 +346,11 @@ CiderResult         A result next to the code. Links to
 CiderResultError    An error next to the code. Links to
                     `DiagnosticVirtualTextError`.
 
+The code in the REPL is highlighted as Clojure, with tree-sitter when you
+have its Clojure parser and with the syntax file otherwise. Both look at the
+output as well, so a single `"` in something that got printed can change the
+colors of what comes after it. <C-l> gets you a clean REPL.
+
 ==============================================================================
 LUA API                                                            *cider-api*
 
