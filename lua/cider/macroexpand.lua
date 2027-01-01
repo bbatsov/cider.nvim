@@ -53,6 +53,8 @@ local function expand(conn, code, ns, expander, cb)
 
   -- cider-nrepl has an op for it, which is better at it than we are: it
   -- writes the symbols the way the namespace would, with its aliases.
+  -- It waits its turn like an evaluation, so that it finds the namespace
+  -- of a buffer that's still being loaded.
   local op = conn:cider_op("macroexpand")
   if op then
     return conn:send({
@@ -64,7 +66,7 @@ local function expand(conn, code, ns, expander, cb)
       ["nrepl.middleware.print/print"] = "cider.nrepl.pprint/pprint",
     }, collect("expansion", function(text)
       return text
-    end))
+    end), true)
   end
 
   -- Without it the form gets expanded by an eval, and printed as code. In
