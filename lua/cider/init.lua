@@ -79,13 +79,17 @@ function M.connect_to(host, port, failed)
       this = conn
       M.conn = conn
       M.repl = repl.new(conn)
+      local mine_repl = M.repl
       M.repl:open()
       -- Without its buffer there's no REPL, and so no point in the
-      -- connection.
-      vim.api.nvim_create_autocmd("BufWipeout", {
+      -- connection. A buffer that's deleted is still there, but no
+      -- prompt buffer anymore.
+      vim.api.nvim_create_autocmd({ "BufWipeout", "BufUnload" }, {
         buffer = M.repl.buf,
         callback = vim.schedule_wrap(function()
-          if M.conn == conn then
+          -- Also when the server is gone already, and only the REPL is
+          -- left.
+          if M.repl == mine_repl then
             M.quit()
           end
         end),
