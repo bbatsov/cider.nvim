@@ -128,9 +128,10 @@ function M.nvim(plugins)
   end
 
   -- Waits until the REPL buffer contains TEXT, a string that may span lines.
-  function child.wait_for(text)
+  -- TIMEOUT is in milliseconds, for what takes long on a slow machine.
+  function child.wait_for(text, timeout)
     local buffer
-    local found = vim.wait(5000, function()
+    local found = vim.wait(timeout or 5000, function()
       buffer = table.concat(child.lines(), "\n")
       return buffer:find(text, 1, true) ~= nil
     end, 20)
