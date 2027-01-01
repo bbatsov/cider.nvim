@@ -171,7 +171,8 @@ local function execute(repl, scope, cb, without_op)
     end
     if nrepl.has_status(response, "namespace-not-found") then
       failure = ("there's no namespace %s to test"):format(scope.ns)
-    elseif nrepl.has_status(response, "interrupted") then
+    elseif nrepl.has_status(response, "interrupted") or nrepl.has_status(response, "connection-closed") then
+      -- The REPL says what happened.
       failure = false
     elseif nrepl.has_status(response, "eval-error") or nrepl.has_status(response, "error") then
       local why = vim.trim(table.concat(err)):gsub("%s*\n%s*", " ")

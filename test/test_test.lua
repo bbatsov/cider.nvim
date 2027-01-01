@@ -144,6 +144,20 @@ test("test: a buffer that doesn't load runs no tests", function()
   assert(not table.concat(child.lines(), "\n"):find(";; Testing", 1, true))
 end)
 
+test("test: a run the server went away on says nothing odd", function()
+  local child = setup()
+  child.lua([[
+    local cider = require("cider")
+    vim.cmd("messages clear")
+    cider.open_repl()
+    vim.cmd.CiderTestAll()
+    cider.conn.tcp:shutdown()
+    cider.conn:_on_read(nil, nil)
+  ]])
+  child.wait_for(";; Connection closed")
+  eq(nil, child.messages():find("cider:", 1, true))
+end)
+
 test("test: the namespace of a source file is the one named after it", function()
   local child = helper.source_buffer()
   local message
