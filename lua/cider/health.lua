@@ -52,6 +52,14 @@ function M.check()
       health.info(name .. " " .. version["version-string"])
     end
   end
+  local extras = vim.tbl_filter(function(name)
+    return conn:cider_op(name) ~= nil
+  end, { "complete", "info", "macroexpand", "test" })
+  if #extras > 0 then
+    health.info("cider-nrepl's ops are used for: " .. table.concat(extras, ", "))
+  else
+    health.info("The server has none of cider-nrepl's ops, and everything works without them")
+  end
   for _, op in ipairs(ops) do
     if conn.ops[op[1]] then
       health.ok(("The server has the %s op"):format(op[1]))

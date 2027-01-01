@@ -11,6 +11,9 @@ test("health: reports on the connection and the server's ops", function()
   local text = report(child)
   assert(text:find("Connected to nrepl://127.0.0.1:%d+"), text)
   assert(text:find("The server has the completions op", 1, true), text)
+  -- babashka has some of cider-nrepl's ops, and plain nREPL has none.
+  local extras = helper.jvm and not helper.cider and "none of cider-nrepl's ops" or "cider-nrepl's ops are used for: complete, info, macroexpand, test"
+  assert(text:find(extras, 1, true), text)
   assert(not text:find("ERROR", 1, true), text)
 end)
 
