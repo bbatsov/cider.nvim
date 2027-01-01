@@ -141,8 +141,8 @@ test("repl: C-c interrupts what waits for the running evaluation too", function(
   end, 20), "something is still running")
   local text = table.concat(child.lines(), "\n")
   eq(nil, text:find("\n3\n", 1, true))
-  -- One for each of them. The JVM prints the exception of the one that ran.
-  eq(2, select(2, text:gsub(";; Interrupted\n", "")))
+  -- It says so once, and not for each of them.
+  eq(1, select(2, text:gsub(";; Interrupted\n", "")))
 end)
 
 test("repl: shows what's printed after the evaluation is done", function()
