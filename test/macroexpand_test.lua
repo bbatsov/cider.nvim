@@ -141,3 +141,23 @@ test("macroexpand: says so when the namespace isn't loaded", function()
   end, 20), child.messages())
   eq(-1, child.lua("return vim.fn.bufnr(...)", name))
 end)
+
+-- Only the op waits: the eval is in a session of its own. And babashka
+-- is done loading before the next request gets there.
+if helper.cider then
+  test("macroexpand: waits for the buffer that's being loaded", function()
+    local child = helper.source_buffer()
+    child.lua([[
+      vim.cmd("messages clear")
+      vim.api.nvim_buf_set_lines(0, -1, -1, false, { "(when-not false 1)" })
+      vim.api.nvim_win_set_cursor(0, { vim.api.nvim_buf_line_count(0), 0 })
+      require("cider.eval").buffer(function() end)
+      require("cider.macroexpand").one()
+    ]])
+    local lines
+    assert(vim.wait(5000, function()
+      lines = child.lua("local buf = vim.fn.bufnr(...) return buf ~= -1 and vim.api.nvim_buf_get_lines(buf, 0, -1, false)", name)
+      return lines and lines[1] == "(if false nil (do 1))"
+    end, 20), vim.inspect(lines) .. child.messages())
+  end)
+end
