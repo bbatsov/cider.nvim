@@ -171,7 +171,7 @@ test("test: the namespace of a source file is the one named after it", function(
   child.wait_for(";; Testing " .. child.ns .. "-test")
 end)
 
-test("test: the tests of a source file are loaded first", function()
+test("test: the tests of a source file are loaded first, also from a path with a space", function()
   local child = helper.source_buffer()
   local file = ("%s/%s_test.clj"):format(helper.classpath, (child.ns:gsub("%.", "/")))
   vim.fn.mkdir(vim.fs.dirname(file), "p")
@@ -199,6 +199,8 @@ test("test: the tests of a source file are loaded first", function()
   child.lua("require('cider').repl:eval(...)", ("(remove-ns '%s-test)"):format(child.ns))
   child.idle()
   eq("cider: 2 tests, 2 assertions, 1 failure, 0 errors, see the quickfix list", message)
+  eq({ file, 3 }, item)
+  eq(file, definition)
 end)
 
 test("test: the tests of a source file can be ones that were loaded from a buffer", function()

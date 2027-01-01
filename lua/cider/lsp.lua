@@ -217,12 +217,16 @@ end
 local function uri(file)
   local jar, entry = file:match("^jar:file:(.+)!/(.+)$")
   if jar then
+    -- In a URL a space is %20.
+    jar, entry = vim.uri_decode(jar), vim.uri_decode(entry)
     if vim.fn.exists("#zip") == 1 then
       return "zipfile://" .. jar .. "::" .. entry
     end
     return "zip://" .. jar .. "/" .. entry
   end
-  file = file:gsub("^file:", "")
+  if file:find("^file:") then
+    file = vim.uri_decode((file:gsub("^file:", "")))
+  end
   if file:find("^/") then
     return vim.uri_from_fname(file)
   end

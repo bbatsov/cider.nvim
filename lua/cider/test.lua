@@ -242,7 +242,10 @@ end
 
 -- A path from the file of a lookup response.
 local function path(file)
-  file = file and file:gsub("^file:", "")
+  -- It's a URL when it has the scheme, with a space as %20.
+  if file and file:find("^file:") then
+    file = vim.uri_decode((file:gsub("^file:", "")))
+  end
   return file and file:find("^/") and file or nil
 end
 
