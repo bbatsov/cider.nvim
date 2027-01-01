@@ -465,6 +465,10 @@ function M.new(conn)
     history = read_history(),
   }, Repl)
 
+  function conn.on_late_output(msg)
+    self:handle({ out = msg.out, err = msg.err })
+  end
+
   api.nvim_buf_set_name(buf, ("cider-repl://%s:%d"):format(conn.host, conn.port))
   vim.bo[buf].buftype = "prompt"
   vim.bo[buf].bufhidden = "hide"

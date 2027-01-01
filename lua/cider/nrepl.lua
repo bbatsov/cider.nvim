@@ -108,6 +108,10 @@ function Conn:_dispatch(msg)
   end
   if cb then
     cb(msg)
+  elseif self.on_late_output and (msg.out or msg.err) and msg.session == self.session then
+    -- What an evaluation left running (a future, a thread) prints after
+    -- it's done still comes with the evaluation's id.
+    self.on_late_output(msg)
   end
 end
 

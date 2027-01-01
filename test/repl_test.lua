@@ -75,7 +75,8 @@ test("repl: C-c interrupts the running evaluation", function()
   child.keys("(Thread/sleep 60000)<CR>")
   child.wait_for("(Thread/sleep 60000)\nuser=> ")
   child.keys("<C-c>")
-  child.wait_for(";; Interrupted\nuser=> ")
+  -- babashka prints the exception after that, and after it's done.
+  child.wait_for(";; Interrupted\n")
   eq({}, child.lua("return require('cider').repl.running"))
 end)
 
@@ -142,6 +143,13 @@ test("repl: C-c interrupts what waits for the running evaluation too", function(
   eq(nil, text:find("\n3\n", 1, true))
   -- One for each of them. The JVM prints the exception of the one that ran.
   eq(2, select(2, text:gsub(";; Interrupted\n", "")))
+end)
+
+test("repl: shows what's printed after the evaluation is done", function()
+  local child = helper.nvim()
+  child.keys('(do (future (Thread/sleep 300) (println "printed" "late")) 1)<CR>')
+  child.wait_for("\n1\n")
+  child.wait_for("\nprinted late\n")
 end)
 
 test("repl: the scrollback can't be edited", function()
