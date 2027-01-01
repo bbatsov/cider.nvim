@@ -112,6 +112,23 @@ test("eval: a buffer whose loading was interrupted isn't loaded", function()
   eq("nil", lines[#lines - 1])
 end)
 
+test("eval: a buffer isn't loaded when the server goes away first", function()
+  local child = setup()
+  child.lua([[
+    local cider = require("cider")
+    cider.repl:eval("(Thread/sleep 60000)")
+    require("cider.eval").buffer(function(ok)
+      vim.g.loaded = ok
+    end)
+    require("cider.eval").buffer()
+    cider.conn.tcp:shutdown()
+    cider.conn:_on_read(nil, nil)
+  ]])
+  child.wait_for(";; Connection closed")
+  eq(false, child.lua("return vim.g.loaded"))
+  eq(nil, child.messages():find("cider: loaded", 1, true))
+end)
+
 test("eval: says so when the server is gone", function()
   local child = setup()
   child.lua("require('cider').conn.tcp:shutdown() require('cider').conn:_on_read(nil, nil)")

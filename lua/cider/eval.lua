@@ -179,7 +179,8 @@ function M.buffer(done)
     failed = failed or msg.ex ~= nil or nrepl.has_status(msg, "eval-error")
     -- An interrupted one isn't loaded, or not all of it. The REPL says
     -- that it was interrupted.
-    interrupted = interrupted or nrepl.has_status(msg, "interrupted")
+    -- Neither is one the server went away on, which the REPL says too.
+    interrupted = interrupted or nrepl.has_status(msg, "interrupted") or nrepl.has_status(msg, "connection-closed")
     if nrepl.has_status(msg, "done") then
       if interrupted then
         failed = true
