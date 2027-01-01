@@ -4,6 +4,8 @@ local repl = require("cider.repl")
 
 local M = {}
 
+M.version = "0.1.0"
+
 -- The current connection and its REPL.
 M.conn = nil
 M.repl = nil

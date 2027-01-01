@@ -91,6 +91,14 @@ Do this after changing anything visible, and before saying that it works.
 the README's GIF in `doc/images`. Record again after changing what a tape
 shows, and look at a few frames of the result.
 
+## Releases
+
+The version is in `lua/cider/init.lua` (`M.version`), the header of
+`doc/cider.txt` and the heading of the release in `CHANGELOG.md`, and a
+test checks that they agree. The tag is the version with a `v` in front,
+and the site takes the current release from the latest GitHub release,
+whose notes are that version's part of the changelog.
+
 ## Reviews
 
 [CodeRabbit](https://coderabbit.ai) reviews pull requests, by
