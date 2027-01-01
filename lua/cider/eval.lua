@@ -162,6 +162,10 @@ function M.buffer(done)
     return
   end
   local buf = api.nvim_get_current_buf()
+  -- The REPL and an expansion are no files to load.
+  if vim.bo[buf].buftype ~= "" then
+    return vim.notify("cider: there's no file in this buffer to load", vim.log.levels.WARN)
+  end
   local path = api.nvim_buf_get_name(buf)
   local name = vim.fs.basename(path)
   -- Whoever waits for it has something of their own to say.
