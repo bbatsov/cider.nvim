@@ -21,7 +21,7 @@ function M.check()
   else
     health.error("Neovim 0.12 or newer is needed, and this is " .. tostring(vim.version()))
   end
-  if vim.g.cider_no_mappings then
+  if vim.g.cider_no_mappings and vim.g.cider_no_mappings ~= 0 then
     health.info("The mappings are turned off with g:cider_no_mappings")
   elseif vim.g.maplocalleader == nil then
     health.info("maplocalleader isn't set, so the mappings in Clojure buffers start with a backslash")

@@ -4,7 +4,8 @@ if cider and cider.conn then
   require("cider.lsp").attach(0)
 end
 
-if vim.g.cider_no_mappings then
+-- 0 is how Vim script says no.
+if vim.g.cider_no_mappings and vim.g.cider_no_mappings ~= 0 then
   return
 end
 
