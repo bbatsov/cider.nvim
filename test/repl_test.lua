@@ -246,7 +246,8 @@ end)
 test("repl: a value without an end is cut off", function()
   local child = helper.nvim()
   child.keys("(range)<CR>")
-  child.wait_for(";; The value was cut off at 1 MB\nuser=> ")
+  -- A megabyte takes its time on CI's macOS runners.
+  child.wait_for(";; The value was cut off at 1 MB\nuser=> ", 20000)
 end)
 
 test("repl: prints the stack trace of the last error", function()
