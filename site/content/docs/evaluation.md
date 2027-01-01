@@ -17,7 +17,7 @@ Clojure buffers get these mappings:
 | `<LocalLeader>er`  | Evaluate the top-level form at the cursor        |
 | `<LocalLeader>e`   | Evaluate the selection, in Visual mode           |
 | `<LocalLeader>E`   | Evaluate what a motion moves over                |
-| `<LocalLeader>eb`  | Load the buffer                                  |
+| `<LocalLeader>eb`  | Load the buffer (`:CiderEvalBuffer`)             |
 | `<LocalLeader>ei`  | Interrupt the running evaluation                 |
 | `<LocalLeader>mm`  | Expand the form at the cursor once               |
 | `<LocalLeader>ma`  | Expand the form at the cursor all the way        |
@@ -45,6 +45,8 @@ vim.keymap.set("n", "<C-c><C-e>", function() eval.form(false) end, { buffer = tr
 vim.keymap.set("x", "<C-c><C-e>", eval.selection, { buffer = true })
 vim.keymap.set("n", "<C-c><C-k>", eval.buffer, { buffer = true })
 ```
+
+`:help cider-api` lists the functions behind the other mappings.
 
 ## Results
 
@@ -82,6 +84,8 @@ written the way your namespace would write them (`str/join`, `when`).
 Plain nREPL on the JVM writes them in full, as `clojure.string/join` and
 `clojure.core/when`. The servers that
 [`:CiderJackIn`](../connecting/#starting-a-server) starts have it.
+
+An expansion that never ends can't be interrupted yet.
 
 ## Namespaces
 

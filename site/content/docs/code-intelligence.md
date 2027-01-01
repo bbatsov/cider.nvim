@@ -71,8 +71,9 @@ separated by an optional separator.
 
 With cider-nrepl both know Java as well. `K` on `String/valueOf` shows its
 overloads with their types, its Javadoc and a link to it online, and `C-s`
-shows the types of the arguments (that one takes cider-nrepl 0.66, and
-older versions show the arguments without their types). Special forms get their docs too, and
+shows the types of the arguments. That one takes cider-nrepl 0.66, which
+`:CiderJackIn` doesn't start yet, and older versions show the arguments
+without their types. Special forms get their docs too, and
 vars their "see also" list.
 
 ## Definitions

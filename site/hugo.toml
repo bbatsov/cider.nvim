@@ -9,7 +9,7 @@ disableKinds = ["taxonomy", "term", "RSS", "sitemap"]
 ignoreLogs = ["github-fetch", "news-feed"]
 
 [params]
-  description = "cider.nvim is a Clojure development environment for Neovim in the spirit of CIDER: a proper REPL, evaluation from your source buffers, completion, documentation and jumping to definitions, on top of plain nREPL."
+  description = "cider.nvim is a Clojure development environment for Neovim in the spirit of CIDER: a proper REPL, evaluation from your source buffers, macroexpansion, a test runner, completion, documentation and jumping to definitions, on top of plain nREPL."
   changelog = "https://github.com/bbatsov/cider.nvim/blob/main/CHANGELOG.md"
   github = "https://github.com/bbatsov/cider.nvim"
   repo = "bbatsov/cider.nvim"

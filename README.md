@@ -5,16 +5,22 @@
 A Clojure development environment for Neovim, in the spirit of
 [CIDER](https://cider.mx). It talks to an [nREPL](https://nrepl.org) server
 and needs only the ops that come with nREPL, so there's no middleware to
-install and nothing to configure.
+install and nothing to configure. When the server has
+[cider-nrepl](https://github.com/clojure-emacs/cider-nrepl), a few things
+use it and are better for it.
 
 ![cider.nvim: evaluating code from a Clojure buffer, the docs of a function, and the REPL](doc/images/overview.gif)
 
-It's an early prototype that covers the basics:
+It's young, and it covers the basics:
 
+- starting an nREPL server for your project and connecting to it
 - a proper REPL, with a prompt, streaming output, multi-line input,
   interrupts and a history
 - evaluating the form at the cursor, the top-level form, the selection or
   the whole buffer, with the result next to the code
+- macroexpansion, in a buffer where you can expand further
+- running `clojure.test` tests, with the failures in the quickfix list and
+  next to the code
 - completion, documentation and jumping to definitions, answered by the
   REPL through Neovim's LSP client
 
@@ -77,7 +83,8 @@ Neovim, and I finally decided it might be worth it to develop an "official"
 port.
 
 Feature parity with CIDER for Emacs is not a goal for me at this point. This
-is a small plugin that does the basics with plain nREPL. We'll see how
+is a small plugin that does the basics with plain nREPL, and a bit more
+with cider-nrepl. We'll see how
 things go from here, especially if other people are interested in the
 project. The [roadmap](ROADMAP.md) has a few ideas.
 

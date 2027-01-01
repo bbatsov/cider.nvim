@@ -16,9 +16,12 @@ server has it, with nREPL's own op or an eval as the fallback. Nothing may need 
   tells whether the REPL's input is complete, and reads the `ns` form.
   There's no tree-sitter in the logic, on purpose: the Clojure parser
   doesn't come with Neovim.
+- `lua/cider/init.lua`: the connection and its REPL, and what the commands
+  call. `lua/cider/health.lua`: `:checkhealth cider`.
 - `lua/cider/jack_in.lua`: starts the nREPL server of a project and
   connects to it.
-- `lua/cider/repl.lua`: the REPL, a prompt buffer.
+- `lua/cider/repl.lua`: the REPL, a prompt buffer. `indent/cider-repl.vim`
+  indents what's typed there.
 - `lua/cider/eval.lua`: evaluation from source buffers.
 - `lua/cider/macroexpand.lua`: macroexpansion, in a buffer of its own.
 - `lua/cider/test.lua`: running tests, with the failures in the quickfix
