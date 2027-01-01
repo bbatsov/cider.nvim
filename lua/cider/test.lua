@@ -77,12 +77,22 @@ local runner = [==[
     (json {:summary @counts :failures @failures})))
 ]==]
 
+-- The code that loads the namespace NS from its file. One that was loaded
+-- from a buffer, with no file where the server looks for one, is fine as
+-- it is.
+local function require_code(ns)
+  return ("(try (require '%s :reload) (catch Exception e (when-not (and (find-ns '%s) (re-find #\"FileNotFound|Could not (find|locate)\" (str e))) (throw e))))"):format(
+    ns,
+    ns
+  )
+end
+
 -- The code that runs the tests of SCOPE, for the runner.
 local function runner_code(scope)
   if scope.var then
     return ("(guarded '%s #(clojure.test/test-vars [#'%s/%s]))"):format(scope.ns, scope.ns, scope.var)
   elseif scope.ns then
-    local load = scope.load and ("(require '%s :reload) "):format(scope.ns) or ""
+    local load = scope.load and (require_code(scope.ns) .. " ") or ""
     return ("(do %s(guarded '%s #(clojure.test/test-ns '%s)))"):format(load, scope.ns, scope.ns)
   end
   return "(doseq [n (all-ns)] (guarded (ns-name n) #(clojure.test/test-ns n)))"
@@ -96,9 +106,10 @@ local function op_request(conn, scope)
     return nil
   end
   local msg = { op = op, ns = scope.ns, tests = scope.var and { scope.var } }
-  -- Loads the namespace, or those of the project, so that there's
-  -- something to test in a REPL that was just started.
-  if scope.load or not scope.ns then
+  -- Loads the namespaces of the project, so that there's something to
+  -- test in a REPL that was just started. It's no way to load the one
+  -- that's asked for by name.
+  if not scope.ns then
     msg["load?"] = "true"
   end
   return msg
@@ -150,6 +161,16 @@ local function from_op(msg)
   }
 end
 
+-- Why the tests of SCOPE couldn't be run, from what the server printed.
+local function not_loaded(scope, err)
+  local why = vim.trim(err):gsub("%s*\n%s*", " ")
+  -- The second is how babashka puts it.
+  if scope.load and (why:find("FileNotFoundException", 1, true) or why:find("Could not find namespace", 1, true)) then
+    return ("there's no namespace %s to test"):format(scope.ns)
+  end
+  return why ~= "" and why or "the tests couldn't be run"
+end
+
 -- Runs the tests of SCOPE and calls CB with what came of it: a summary and
 -- the failures. With nothing when there's nothing to say, and with nil and
 -- a message when it went wrong.
@@ -157,6 +178,23 @@ local function execute(repl, scope, cb, without_op)
   local conn = repl.conn
   local msg = not without_op and op_request(conn, scope) or nil
   local with_op = msg ~= nil
+  if with_op and scope.load then
+    -- The op doesn't load a namespace, so that comes first.
+    local err, failed, stopped = {}, false, false
+    return repl:request({ op = "eval", code = require_code(scope.ns), ns = "user" }, function(response)
+      err[#err + 1] = response.err
+      failed = failed or response.ex ~= nil or nrepl.has_status(response, "eval-error")
+      stopped = stopped or nrepl.has_status(response, "interrupted") or nrepl.has_status(response, "connection-closed")
+      if not nrepl.has_status(response, "done") then
+        return
+      elseif stopped then
+        return cb(nil, nil)
+      elseif failed then
+        return cb(nil, not_loaded(scope, table.concat(err)))
+      end
+      execute(repl, vim.tbl_extend("force", scope, { load = false }), cb)
+    end, { value = true, ns = true })
+  end
   if not with_op then
     msg = { op = "eval", code = runner:format(runner_code(scope)), ns = "user" }
   end
@@ -175,11 +213,7 @@ local function execute(repl, scope, cb, without_op)
       -- The REPL says what happened.
       failure = false
     elseif nrepl.has_status(response, "eval-error") or nrepl.has_status(response, "error") then
-      local why = vim.trim(table.concat(err)):gsub("%s*\n%s*", " ")
-      if scope.load and why:find("FileNotFoundException", 1, true) then
-        why = ("there's no namespace %s to test"):format(scope.ns)
-      end
-      failure = failure or (why ~= "" and why or "the tests couldn't be run")
+      failure = failure or not_loaded(scope, table.concat(err))
     end
     if not nrepl.has_status(response, "done") then
       return
