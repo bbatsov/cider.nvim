@@ -171,6 +171,45 @@ test("test: the namespace of a source file is the one named after it", function(
   child.wait_for(";; Testing " .. child.ns .. "-test")
 end)
 
+test("test: the tests of a source file are loaded first", function()
+  local child = helper.source_buffer()
+  local file = ("%s/%s_test.clj"):format(helper.classpath, (child.ns:gsub("%.", "/")))
+  vim.fn.mkdir(vim.fs.dirname(file), "p")
+  vim.fn.writefile({
+    ("(ns %s-test (:require [clojure.test :refer [deftest is]]))"):format(child.ns),
+    "(deftest passes (is (= 1 1)))",
+    "(deftest fails (is (= 1 2)))",
+  }, file)
+  child.lua("vim.fn.setqflist({}, 'r', { title = 'none', items = {} }) vim.cmd('messages clear') pcall(vim.cmd.CiderTestNs)")
+  assert(vim.wait(10000, function()
+    return child.messages():find("cider:") ~= nil
+  end, 20), "nothing was said")
+  local message = vim.trim(child.messages())
+  local item = child.lua([[
+    local item = vim.fn.getqflist()[1]
+    return item and { vim.uv.fs_realpath(vim.api.nvim_buf_get_name(item.bufnr)), item.lnum }
+  ]])
+  -- And so is where its vars are defined.
+  child.lua("vim.api.nvim_buf_set_lines(0, -1, -1, false, { ... }) vim.api.nvim_win_set_cursor(0, { vim.api.nvim_buf_line_count(0), 0 })", child.ns .. "-test/passes")
+  local definition = child.request("textDocument/definition")
+  definition = definition and vim.uv.fs_realpath(vim.uri_to_fname(definition.uri))
+  -- The tests share the server, and the others have no use for a project
+  -- with tests in it.
+  vim.fn.delete(file)
+  child.lua("require('cider').repl:eval(...)", ("(remove-ns '%s-test)"):format(child.ns))
+  child.idle()
+  eq("cider: 2 tests, 2 assertions, 1 failure, 0 errors, see the quickfix list", message)
+end)
+
+test("test: the tests of a source file can be ones that were loaded from a buffer", function()
+  local child = setup()
+  child.run("CiderTestNs")
+  -- Its source file, as far as the names go.
+  child.lua("vim.cmd.enew() vim.bo.filetype = 'clojure' vim.api.nvim_buf_set_lines(0, 0, -1, false, { ... })", ("(ns %s)"):format((child.ns:gsub("%-test$", ""))))
+  local message = child.run("CiderTestNs")
+  assert(message:find("^cider: 3 tests, "), message)
+end)
+
 test("test: runs all the tests", function()
   local child = setup()
   child.lua("require('cider.eval').buffer()")

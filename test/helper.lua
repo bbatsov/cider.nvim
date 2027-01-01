@@ -35,8 +35,14 @@ end
 M.cider = vim.env.CIDER_TEST_SERVER == "cider"
 M.jvm = M.cider or vim.env.CIDER_TEST_SERVER == "jvm"
 
-local jvm_deps = '{:deps {nrepl/nrepl {:mvn/version "1.3.1"}}}'
-local cider_deps = '{:deps {nrepl/nrepl {:mvn/version "1.8.0"} cider/cider-nrepl {:mvn/version "0.66.0-alpha2"}}}'
+-- A directory on the server's classpath, with a space in its name, for
+-- the files a test wants the server to find by itself.
+local on_classpath = "on the classpath"
+
+local jvm_deps = ('{:paths ["%s"] :deps {nrepl/nrepl {:mvn/version "1.3.1"}}}'):format(on_classpath)
+local cider_deps = ('{:paths ["%s"] :deps {nrepl/nrepl {:mvn/version "1.8.0"} cider/cider-nrepl {:mvn/version "0.66.0-alpha2"}}}'):format(
+  on_classpath
+)
 
 -- Starts an nREPL server, shared by all tests, and returns its port.
 function M.server()
@@ -56,7 +62,10 @@ function M.server()
     -- In a directory of its own, so that it doesn't write a .nrepl-port
     -- file here.
     local dir = vim.fn.tempname()
-    vim.fn.mkdir(dir, "p")
+    M.classpath = vim.fs.joinpath(dir, on_classpath)
+    vim.fn.mkdir(M.classpath, "p")
+    M.classpath = vim.uv.fs_realpath(M.classpath)
+    vim.fn.writefile({ ('{:paths ["%s"]}'):format(on_classpath) }, vim.fs.joinpath(dir, "bb.edn"))
     local output = {}
     local function collect(_, data)
       output[#output + 1] = data
