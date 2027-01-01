@@ -65,7 +65,8 @@ end
 function M.form_at(text, offset, top)
   local best
   for _, form in ipairs(M.scan(text)) do
-    if form.s <= offset and offset <= form.e then
+    -- The prefix is a part of the form, so the cursor on it is on the form.
+    if with_prefix(text, form.s) <= offset and offset <= form.e then
       if not top then
         return with_prefix(text, form.s), form.e
       end
@@ -88,7 +89,8 @@ function M.ns(text)
     _, e = text:find("\n%(ns%s+")
   end
   if e then
-    local rest = text:sub(e + 1)
+    -- A comment between the ns and the name is nothing to read.
+    local rest = text:sub(e + 1):gsub("^;[^\n]*%s*", "")
     -- Skip metadata on the name.
     while rest:find("^%^") do
       local stripped = rest:gsub("^%^%b{}%s*", ""):gsub("^%^[^%s{]+%s*", "")
