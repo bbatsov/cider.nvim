@@ -56,7 +56,7 @@ function Conn:interrupt(id)
     if self.queue[i].id == id then
       table.remove(self.queue, i)
       vim.schedule(function()
-        self:_dispatch({ id = id, status = { "done", "interrupted" } })
+        self:_dispatch({ id = id, status = { "done", "interrupted" }, dropped = true })
       end)
       return id
     end

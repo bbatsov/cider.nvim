@@ -305,7 +305,8 @@ function Repl:handle(msg, hide)
     self:update_prompt()
     self:show_busy()
   end
-  if nrepl.has_status(msg, "interrupted") then
+  -- Once for what ran, and not for each one that waited for it.
+  if nrepl.has_status(msg, "interrupted") and not msg.dropped then
     self:info(";; Interrupted")
   end
   if nrepl.has_status(msg, "done") then
