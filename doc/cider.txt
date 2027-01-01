@@ -1,6 +1,7 @@
 *cider.txt*    A Clojure development environment for Neovim
 
 Author:  Bozhidar Batsov
+Version: 0.1.0
 License: MIT
 Needs:   Neovim 0.12 or newer
 

@@ -15,7 +15,7 @@ function M.check()
   local health = vim.health
   local cider = require("cider")
 
-  health.start("cider.nvim")
+  health.start("cider.nvim " .. cider.version)
   if vim.fn.has("nvim-0.12") == 1 then
     health.ok("Neovim " .. tostring(vim.version()))
   else

@@ -17,6 +17,17 @@ test("health: reports on the connection and the server's ops", function()
   assert(not text:find("ERROR", 1, true), text)
 end)
 
+test("health: the version is the one in the help file and the changelog", function()
+  local version = require("cider").version
+  local child = helper.nvim()
+  assert(report(child):find("cider.nvim " .. version, 1, true))
+  local function read(path)
+    return table.concat(vim.fn.readfile(path), "\n")
+  end
+  assert(read("doc/cider.txt"):find("\nVersion: " .. version .. "\n", 1, true))
+  assert(read("CHANGELOG.md"):find("\n## " .. version .. " (", 1, true))
+end)
+
 test("health: says so when there's no connection", function()
   local child = helper.nvim()
   child.lua("require('cider').quit()")

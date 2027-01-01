@@ -2,6 +2,8 @@
 
 ## main (unreleased)
 
+## 0.1.0 (2027-01-01)
+
 ### New features
 
 - Add an nREPL client that needs nothing but the ops built into nREPL.
