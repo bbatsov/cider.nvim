@@ -85,6 +85,17 @@ end
 -- The top-level form around the cursor, up to column COL of it. By
 -- convention such a form starts in the first column.
 local function form_before(buf, row, col)
+  -- In the REPL it's what's typed at the prompt. Above it is output,
+  -- which is no code.
+  local repl = cider.repl
+  if repl and repl.buf == buf then
+    local start_row, start_col = repl:input_start()
+    if row < start_row then
+      return ""
+    end
+    local typed = api.nvim_buf_get_text(buf, start_row, start_col, row, math.max(col, row == start_row and start_col or 0), {})
+    return table.concat(typed, "\n")
+  end
   local lines = api.nvim_buf_get_lines(buf, 0, row + 1, false)
   local first = #lines
   while first > 1 and not lines[first]:find("^%(") do

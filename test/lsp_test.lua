@@ -150,6 +150,22 @@ test("lsp: hover shows the arglists and the docstring", function()
   )
 end)
 
+test("lsp: signature help at the REPL prompt doesn't read the output", function()
+  local child = helper.nvim()
+  -- A string that never ends, as far as a reader can tell.
+  child.keys([[(println "(an \" in the output")<CR>]])
+  child.wait_for('(an " in the output\nnil\n')
+  child.keys("(str/join (map inc ")
+  vim.wait(100)
+  local labels = vim.tbl_map(function(signature)
+    return signature.label
+  end, child.request("textDocument/signatureHelp").signatures)
+  assert(vim.tbl_contains(labels, "(map f coll)"), vim.inspect(labels))
+  -- There's no call to find with the cursor in the output.
+  child.lua("vim.cmd.stopinsert() vim.api.nvim_win_set_cursor(0, { 3, 5 })")
+  eq(vim.NIL, child.request("textDocument/signatureHelp"))
+end)
+
 -- babashka has no jars to point to.
 if helper.jvm then
   test("lsp: finds the definition of a var in a jar", function()
