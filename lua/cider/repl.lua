@@ -300,7 +300,7 @@ function Repl:handle(msg, hide)
     self:update_prompt()
   end
   if nrepl.has_status(msg, "need-input") then
-    self.need_input = true
+    self.need_input = msg.id
     self:fresh_line()
     self:update_prompt()
     self:show_busy()
@@ -310,6 +310,11 @@ function Repl:handle(msg, hide)
   end
   if nrepl.has_status(msg, "done") then
     self:fresh_line()
+    -- What waited for input is over, so the next line is code again.
+    if self.need_input == msg.id then
+      self.need_input = false
+      self:update_prompt()
+    end
     self.running = vim.tbl_filter(function(id)
       return id ~= msg.id
     end, self.running)

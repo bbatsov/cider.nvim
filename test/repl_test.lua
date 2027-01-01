@@ -312,12 +312,25 @@ if helper.jvm then
     local child = helper.nvim()
     child.keys("(read-line)<CR>")
     assert(vim.wait(5000, function()
-      return child.lua("return require('cider').repl.need_input") == true
+      return child.lua("return require('cider').repl.need_input ~= nil")
     end, 20), "the server didn't ask for input")
     -- No prompt while the input is for the running code.
     local lines = child.lines()
     eq("", lines[#lines])
     child.keys("hello there<CR>")
     child.wait_for('"hello there"\nuser=> ')
+  end)
+
+  test("repl: interrupting code that reads from stdin gets the prompt back", function()
+    local child = helper.nvim()
+    child.keys("(read-line)<CR>")
+    assert(vim.wait(5000, function()
+      return child.lua("return require('cider').repl.need_input ~= nil")
+    end, 20), "the server didn't ask for input")
+    child.keys("<C-c>")
+    child.wait_for(";; Interrupted\nuser=> ")
+    -- What's typed next is code, and not input for what's gone.
+    child.keys("(+ 1 2)<CR>")
+    child.wait_for("user=> (+ 1 2)\n3\nuser=> ")
   end)
 end
