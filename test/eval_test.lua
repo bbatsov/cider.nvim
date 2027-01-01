@@ -129,6 +129,19 @@ test("eval: a buffer isn't loaded when the server goes away first", function()
   eq(nil, child.messages():find("cider: loaded", 1, true))
 end)
 
+test("eval: the mappings can be turned off, and 0 doesn't do that", function()
+  local child = helper.nvim()
+  local function mapped(value)
+    return child.lua([[
+      vim.g.maplocalleader = ","
+      vim.g.cider_no_mappings = ...
+      vim.cmd.edit(vim.fn.tempname() .. ".clj")
+      return vim.fn.maparg(",ee", "n") ~= ""
+    ]], value)
+  end
+  eq({ true, false, true }, { mapped(0), mapped(true), mapped(false) })
+end)
+
 test("eval: says so when the server is gone", function()
   local child = setup()
   child.lua("require('cider').conn.tcp:shutdown() require('cider').conn:_on_read(nil, nil)")
