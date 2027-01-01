@@ -34,6 +34,21 @@ There's no middleware to add to your project. cider.nvim doesn't need
 [cider-nrepl](https://github.com/clojure-emacs/cider-nrepl), though it
 uses it for a few things when the server has it.
 
+cider.nvim is developed on macOS and tested on Linux as well. Nobody has
+tried it on Windows yet.
+
+## Options
+
+There's not much to set, and nothing you have to. These are global
+variables, to set before you open a Clojure buffer:
+
+| Option                          | What it does                                                                  |
+|---------------------------------|-------------------------------------------------------------------------------|
+| `vim.g.cider_no_mappings`       | `true` keeps cider.nvim from defining [its mappings](../evaluation/#mappings) |
+| `vim.g.cider_repl_max_lines`    | How many lines of output [the REPL](../repl/#output) keeps, 10000 by default  |
+| `vim.g.cider_clojure_cli_aliases` | The aliases [`:CiderJackIn`](../connecting/#starting-a-server) starts the Clojure CLI with, e.g. `":dev:test"` |
+| `vim.g.cider_inject_cider_nrepl` | `false` keeps `:CiderJackIn` from adding cider-nrepl to the servers it starts |
+
 ## Other Clojure plugins
 
 cider.nvim defines its mappings under `<LocalLeader>e`, which is where

@@ -35,11 +35,12 @@ The server belongs to Neovim. `:CiderQuit` stops it, connecting to another
 server stops it, and so does leaving Neovim.
 
 If the server doesn't come up, you get what it printed. `:CiderJackIn`
-hasn't been tried on Windows yet, so start the server yourself there.
+hasn't been tried on Windows yet, and neither has the rest of cider.nvim.
 
 The Clojure CLI and Leiningen servers get
 [cider-nrepl](https://github.com/clojure-emacs/cider-nrepl) as well.
 Nothing needs it, but
+[completion and docs](../code-intelligence/),
 [macroexpansion](../evaluation/#macroexpansion) and
 [running tests](../testing/#all-the-tests) are nicer with it. To start them
 without it:
@@ -70,7 +71,7 @@ For `clj` you need an alias that starts nREPL, like this one in your
 
 ```clojure
 {:aliases
- {:nrepl {:extra-deps {nrepl/nrepl {:mvn/version "1.3.1"}}
+ {:nrepl {:extra-deps {nrepl/nrepl {:mvn/version "1.8.0"}}
           :main-opts ["-m" "nrepl.cmdline"]}}}
 ```
 
@@ -95,7 +96,8 @@ first lines say what you're connected to.
 `:checkhealth cider` tells you whether you're connected, to what, and which
 ops the server has. cider.nvim needs `eval`, `load-file`, `interrupt`,
 `stdin`, `lookup` and `completions`. A server that's missing one of them
-still works for everything else.
+still works for everything else. It also says which of cider-nrepl's ops
+are used in place of them.
 
 ## One connection
 

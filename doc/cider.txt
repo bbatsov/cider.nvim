@@ -30,8 +30,9 @@ any recent nREPL server will do, babashka's included. When the server has
 cider-nrepl, a few things use its ops and are better for it.
 
 There's nothing to set up. Start a server for your project with
-|:CiderJackIn|, or connect to one with |:CiderConnect|, and you get a REPL, evaluation from your source buffers, completion, documentation
-and jumping to definitions.
+|:CiderJackIn|, or connect to one with |:CiderConnect|, and you get a REPL,
+evaluation from your source buffers, macroexpansion, a test runner,
+completion, documentation and jumping to definitions.
 
 ==============================================================================
 CONNECTING                                                  *cider-connecting*
@@ -47,16 +48,15 @@ A project with more than one of these gets you a question, unless you say
 which one you want (`:CiderJackIn babashka`). nREPL doesn't have to be
 among the project's dependencies, as it's added to the command that starts
 the server. The server is stopped by |:CiderQuit|, by connecting to another
-one and by leaving Neovim. It hasn't been tried on Windows yet.
+one and by leaving Neovim. Nothing has been tried on Windows yet.
 
-                                                 *g:cider_clojure_cli_aliases*
-The aliases to start the Clojure CLI with, e.g. ":dev:test".
+|g:cider_clojure_cli_aliases| has the aliases to start the Clojure CLI
+with.
 
-                                                  *g:cider_inject_cider_nrepl*
 The Clojure CLI and Leiningen servers get cider-nrepl too. Nothing needs
-it, but some things are better with it (see |cider-macroexpansion| and
-|cider-tests|). Set
-this to `false` to start them without it.
+it, but some things are better with it (see |cider-lsp|,
+|cider-macroexpansion| and |cider-tests|). Set |g:cider_inject_cider_nrepl|
+to `false` to start them without it.
 
 You can also start the server yourself, for instance with one of: >sh
 
@@ -150,6 +150,8 @@ With cider-nrepl in the server symbols are written the way your namespace
 would write them (`str/join`, `when`). Without it the JVM writes them in
 full, as `clojure.string/join` and `clojure.core/when`.
 
+An expansion that never ends can't be interrupted yet.
+
 ==============================================================================
 RUNNING TESTS                                                    *cider-tests*
 
@@ -216,7 +218,9 @@ With cider-nrepl in the server there's more of everything: completion
 knows the locals, the keywords and the methods of what they're called on,
 and the docs, the definitions and the signatures cover Java classes and
 their members too, with their Javadoc. Jumping to a Java class takes the
-sources of the JDK (or of the library) to be around.
+sources of the JDK (or of the library) to be around. The types of the
+arguments in a signature take cider-nrepl 0.66, which |:CiderJackIn|
+doesn't start yet.
 
 Completion plugins show the docs of the selected candidate.
 
@@ -239,8 +243,9 @@ servers stop saying so while you're connected, and asks them itself when
 it has to. They get a second to answer. |:CiderQuit| puts things back. A
 server that's also attached to buffers cider.nvim isn't in is left alone.
 
-`:checkhealth cider` says whether you're connected, to what, and which of
-the ops cider.nvim uses the server has.
+`:checkhealth cider` says whether you're connected, to what, which of the
+ops cider.nvim needs the server has, and which of cider-nrepl's are used in
+place of them.
 
 ==============================================================================
 COMMANDS                                                      *cider-commands*
@@ -323,6 +328,14 @@ map the functions in |cider-api|, e.g. in after/ftplugin/clojure.lua: >lua
 ==============================================================================
 OPTIONS                                                        *cider-options*
 
+g:cider_clojure_cli_aliases                      *g:cider_clojure_cli_aliases*
+    The aliases |:CiderJackIn| starts the Clojure CLI with, e.g.
+    ":dev:test". None by default.
+
+g:cider_inject_cider_nrepl                        *g:cider_inject_cider_nrepl*
+    Set it to `false` to keep |:CiderJackIn| from adding cider-nrepl to the
+    Clojure CLI and Leiningen servers it starts.
+
 g:cider_no_mappings                                      *g:cider_no_mappings*
     Set it to `true` before a Clojure buffer is opened to keep cider.nvim
     from defining the mappings in |cider-mappings|.
@@ -336,11 +349,11 @@ HIGHLIGHTS                                                  *cider-highlights*
 
 The groups are links by default, so they follow your colorscheme.
 
-CiderReplPrompt     The prompt of the REPL. Links to |hl-Keyword|.
-CiderReplStdout     What the code prints. Links to |hl-String|.
+CiderReplPrompt     The prompt of the REPL. Links to `Keyword`.
+CiderReplStdout     What the code prints. Links to `String`.
 CiderReplStderr     Errors and what goes to stderr. Links to
-                    |hl-DiagnosticError|.
-CiderReplInfo       Notes from cider.nvim itself. Links to |hl-Comment|.
+                    `DiagnosticError`.
+CiderReplInfo       Notes from cider.nvim itself. Links to `Comment`.
 CiderResult         A result next to the code. Links to
                     `DiagnosticVirtualTextHint`.
 CiderResultError    An error next to the code. Links to
@@ -357,8 +370,11 @@ require("cider").jack_in({tool})                             *cider.jack_in()*
 
 require("cider").open_repl()                               *cider.open_repl()*
 require("cider").interrupt()                               *cider.interrupt()*
+require("cider").last_error()                             *cider.last_error()*
+require("cider").clear_repl()                             *cider.clear_repl()*
 require("cider").quit()                                         *cider.quit()*
-    What |:CiderRepl|, |:CiderInterrupt| and |:CiderQuit| do.
+    What |:CiderRepl|, |:CiderInterrupt|, |:CiderLastError|,
+    |:CiderReplClear| and |:CiderQuit| do.
 
 require("cider").conn                                             *cider.conn*
 require("cider").repl                                             *cider.repl*
@@ -371,10 +387,25 @@ require("cider.eval").form({top})                          *cider.eval.form()*
 require("cider.eval").selection()                     *cider.eval.selection()*
     Evaluate the visual selection. Call it from a Visual mode mapping.
 
+require("cider.eval").operator()                       *cider.eval.operator()*
+    Evaluate what a motion moves over. It's for a mapping with `expr`: >lua
+        vim.keymap.set("n", "gs", function()
+          return require("cider.eval").operator()
+        end, { buffer = true, expr = true })
+<
 require("cider.eval").buffer()                           *cider.eval.buffer()*
     Load the current buffer.
 
 require("cider.eval").set_repl_ns()                 *cider.eval.set_repl_ns()*
     Switch the REPL to the namespace of the current buffer.
+
+require("cider.macroexpand").one()                  *cider.macroexpand.one()*
+require("cider.macroexpand").all()                  *cider.macroexpand.all()*
+    What |:CiderMacroexpand| and |:CiderMacroexpandAll| do.
+
+require("cider.test").at_cursor()                   *cider.test.at_cursor()*
+require("cider.test").ns()                                 *cider.test.ns()*
+require("cider.test").all()                               *cider.test.all()*
+    What |:CiderTest|, |:CiderTestNs| and |:CiderTestAll| do.
 
  vim:tw=78:ts=8:sw=4:et:ft=help:norl:

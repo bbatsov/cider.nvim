@@ -3,9 +3,9 @@ tagline: CIDER for Neovim
 intro: >-
   cider.nvim is a Clojure development environment for Neovim, in the spirit
   of [CIDER](https://cider.mx). You get a proper REPL, evaluation from your
-  source buffers, completion, documentation and jumping to definitions. It
-  talks to any [nREPL](https://nrepl.org) server and needs no middleware and
-  no other plugins.
+  source buffers, macroexpansion, a test runner, completion, documentation
+  and jumping to definitions. It talks to any [nREPL](https://nrepl.org)
+  server and needs no middleware and no other plugins.
 installLabel: >-
   Add it to your `init.lua`, on Neovim 0.12
 install: 'vim.pack.add({ "https://github.com/bbatsov/cider.nvim" })'
